@@ -7,11 +7,12 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <link rel="stylesheet" href="css/base.css?v=4">
 <link rel="stylesheet" href="css/layout.css?v=4">
-<link rel="stylesheet" href="css/nav.css?v=4">
+<link rel="stylesheet" href="css/nav.css?v=5">
 <link rel="stylesheet" href="css/forms.css?v=4">
 <link rel="stylesheet" href="css/buttons.css?v=4">
 <link rel="stylesheet" href="css/tables.css?v=4">
 <link rel="stylesheet" href="css/components.css?v=4">
+<link rel="stylesheet" href="css/gallery.css?v=6">
 </head>
 <body>
 
@@ -48,11 +49,15 @@
 <div id="vApp" class="hidden">
   <header class="topbar">
     <nav class="nav" id="nav" aria-label="Menu chính">
-      <a class="nav-brand" href="#thong-tin">KIỂM ĐIỂM ĐẢNG VIÊN</a>
+      <a class="nav-brand" href="#thong-tin">
+        <!-- GẮN LOGO: chép file logo vào public/img/ (ví dụ logo.png), rồi bỏ dấu chú thích ở dòng dưới -->
+        <!-- <img class="nav-logo" src="img/logo.png" alt="Logo"> -->
+        <span>KIỂM ĐIỂM ĐẢNG VIÊN</span>
+      </a>
       <button class="nav-burger" id="navToggle" aria-label="Mở menu" aria-expanded="false" aria-controls="navList"><span></span><span></span><span></span></button>
       <ul class="nav-list" id="navList">
-        <li class="nav-item"><a class="nav-link" href="#thong-tin" data-trang-link="thong-tin">Thông tin cá nhân</a></li>
         <li class="nav-item"><a class="nav-link" href="#thong-bao" data-trang-link="thong-bao">Thông báo <span class="badge hidden" id="navTbCount"></span></a></li>
+        <li class="nav-item"><a class="nav-link" href="#hinh-anh" data-trang-link="hinh-anh">Hình ảnh</a></li>
         <li class="nav-item">
           <button class="nav-top has-sub" aria-haspopup="true" aria-expanded="false">Kiểm điểm</button>
           <ul class="nav-panel">
@@ -78,6 +83,7 @@
         <li class="nav-item nav-right nav-user">
           <button class="nav-top has-sub" aria-haspopup="true" aria-expanded="false"><span id="who"></span></button>
           <ul class="nav-panel">
+            <li><a href="#thong-tin" data-trang-link="thong-tin">Thông tin cá nhân</a></li>
             <li><button class="nav-btn" id="bChange">Đổi mật khẩu</button></li>
             <li><button class="nav-btn" id="bLogout">Đăng xuất</button></li>
           </ul>
@@ -94,6 +100,14 @@
     <div class="box" data-trang="thong-bao">
       <h2>Thông báo <span id="tbCount" style="color:var(--red)"></span></h2>
       <div id="tbList"></div>
+    </div>
+
+    <div class="box" data-trang="hinh-anh">
+      <h2>Hình ảnh</h2>
+      <p class="sub">Hình ảnh về Đảng, Nhà nước và hoạt động của đảng bộ.</p>
+      <div id="gFilter" class="g-filter"></div>
+      <div id="gGrid" class="g-grid"></div>
+      <p id="gEmpty" class="sub hidden">Chưa có hình ảnh nào trong mục này.</p>
     </div>
 
     <div class="box" data-trang="ky">
@@ -192,6 +206,16 @@
   </main>
 </div>
 
-<script type="module" src="js/app.js?v=4"></script>
+<!-- Xem ảnh lớn -->
+<div id="lb" class="lb hidden" role="dialog" aria-modal="true" aria-label="Xem ảnh">
+  <button class="lb-btn lb-close" id="lbClose" type="button" aria-label="Đóng">&times;</button>
+  <button class="lb-btn lb-prev" id="lbPrev" type="button" aria-label="Ảnh trước">&#8249;</button>
+  <img id="lbImg" alt="">
+  <button class="lb-btn lb-next" id="lbNext" type="button" aria-label="Ảnh sau">&#8250;</button>
+  <div class="lb-cap" id="lbCap"></div>
+</div>
+
+<script type="module" src="js/app.js?v=6"></script>
+<script type="module" src="js/gallery.js?v=6"></script>
 </body>
 </html>

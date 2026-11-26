@@ -1,0 +1,154 @@
+/* ==========================================================
+   gallery.css — Trang "Hình ảnh": nút lọc, lưới ảnh, xem ảnh lớn
+   ========================================================== */
+
+/* Nút lọc theo nhóm */
+.g-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.g-filter button.chip {
+  margin: 0;
+  padding: 6px 14px;
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.g-filter button.chip:hover {
+  background: var(--bg);
+}
+
+/* Nút đang chọn: đặt sau :hover để không bị đè */
+.g-filter button.chip[aria-pressed="true"] {
+  background: var(--red);
+  color: #fff;
+  border-color: var(--red);
+}
+
+/* Lưới ảnh */
+.g-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.g-item {
+  display: block;
+  overflow: hidden;
+  color: var(--ink);
+  text-decoration: none;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: zoom-in;
+}
+
+.g-item:hover,
+.g-item:focus-visible {
+  border-color: var(--red);
+}
+
+.g-item figure {
+  margin: 0;
+}
+
+.g-item img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+}
+
+.g-item figcaption {
+  padding: 10px 12px;
+  font-size: 14px;
+}
+
+.g-nhom {
+  display: block;
+  margin-top: 2px;
+  color: var(--mute);
+  font-size: 13px;
+}
+
+/* Ảnh bị thiếu file */
+.g-item.g-loi {
+  cursor: default;
+}
+
+.g-thieu {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 3 / 2;
+  padding: 12px;
+  color: var(--err);
+  font-size: 13px;
+  text-align: center;
+  word-break: break-all;
+}
+
+/* Xem ảnh lớn */
+.lb {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 56px 20px 20px;
+  background: rgba(0, 0, 0, .88);
+}
+
+.lb img {
+  max-width: min(1100px, 100%);
+  max-height: 74vh;
+  object-fit: contain;
+}
+
+.lb-cap {
+  max-width: 900px;
+  margin-top: 14px;
+  color: #fff;
+  text-align: center;
+}
+
+.lb-nguon {
+  margin-top: 4px;
+  color: rgba(255, 255, 255, .7);
+  font-size: 13px;
+}
+
+.lb .lb-btn {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  width: 44px;
+  height: 44px;
+  background: rgba(255, 255, 255, .15);
+  color: #fff;
+  border: 0;
+  border-radius: 50%;
+  font-size: 24px;
+  line-height: 1;
+}
+
+.lb .lb-btn:hover {
+  background: rgba(255, 255, 255, .3);
+}
+
+.lb .lb-btn:focus-visible {
+  outline: 2px solid #fff;
+}
+
+.lb-close { top: 12px; right: 12px; }
+.lb-prev  { left: 12px;  top: 50%; transform: translateY(-50%); }
+.lb-next  { right: 12px; top: 50%; transform: translateY(-50%); }

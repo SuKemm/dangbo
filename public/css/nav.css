@@ -21,19 +21,28 @@
 .nav {
   display: flex;
   align-items: center;
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0 16px;
+  padding: 0 20px;
 }
 
+/* Tên đơn vị ở góc trái (có chỗ cho logo đứng trước) */
 .nav-brand {
-  padding: 18px 20px 18px 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 24px 10px 0;
   color: var(--nav-ink);
   font-size: 14px;
   font-weight: 800;
   letter-spacing: .3px;
   text-decoration: none;
   white-space: nowrap;
+}
+
+/* Logo (bỏ chú thích thẻ <img> trong index.html để dùng) */
+.nav-logo {
+  display: block;
+  height: 36px;
+  width: auto;
 }
 
 .nav-list {
@@ -209,7 +218,11 @@
   }
 
   .nav-brand {
-    padding: 14px 0;
+    padding: 10px 0;
+  }
+
+  .nav-logo {
+    height: 30px;
   }
 
   .nav .nav-burger {
