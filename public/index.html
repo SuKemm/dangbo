@@ -5,12 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kiểm điểm đảng viên</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<link rel="stylesheet" href="css/base.css?v=3">
-<link rel="stylesheet" href="css/layout.css?v=3">
-<link rel="stylesheet" href="css/forms.css?v=3">
-<link rel="stylesheet" href="css/buttons.css?v=3">
-<link rel="stylesheet" href="css/tables.css?v=3">
-<link rel="stylesheet" href="css/components.css?v=3">
+<link rel="stylesheet" href="css/base.css?v=4">
+<link rel="stylesheet" href="css/layout.css?v=4">
+<link rel="stylesheet" href="css/nav.css?v=4">
+<link rel="stylesheet" href="css/forms.css?v=4">
+<link rel="stylesheet" href="css/buttons.css?v=4">
+<link rel="stylesheet" href="css/tables.css?v=4">
+<link rel="stylesheet" href="css/components.css?v=4">
 </head>
 <body>
 
@@ -45,22 +46,57 @@
 
 <!-- TRANG CHÍNH -->
 <div id="vApp" class="hidden">
-  <header>
-    <div><b>Kiểm điểm đảng viên</b><br><span id="who"></span></div>
-    <div><button class="ghost small" id="bChange">Đổi mật khẩu</button> <button class="ghost small" id="bLogout">Đăng xuất</button></div>
+  <header class="topbar">
+    <nav class="nav" id="nav" aria-label="Menu chính">
+      <a class="nav-brand" href="#thong-tin">KIỂM ĐIỂM ĐẢNG VIÊN</a>
+      <button class="nav-burger" id="navToggle" aria-label="Mở menu" aria-expanded="false" aria-controls="navList"><span></span><span></span><span></span></button>
+      <ul class="nav-list" id="navList">
+        <li class="nav-item"><a class="nav-link" href="#thong-tin" data-trang-link="thong-tin">Thông tin cá nhân</a></li>
+        <li class="nav-item"><a class="nav-link" href="#thong-bao" data-trang-link="thong-bao">Thông báo <span class="badge hidden" id="navTbCount"></span></a></li>
+        <li class="nav-item">
+          <button class="nav-top has-sub" aria-haspopup="true" aria-expanded="false">Kiểm điểm</button>
+          <ul class="nav-panel">
+            <li><a href="#ky" data-trang-link="ky">Kỳ kiểm điểm của tôi</a></li>
+            <li class="hidden" data-quyen="admin,chiuy"><a href="#duyet" data-trang-link="duyet">Duyệt kiểm điểm</a></li>
+          </ul>
+        </li>
+        <li class="nav-item hidden" data-quyen="admin">
+          <button class="nav-top has-sub" aria-haspopup="true" aria-expanded="false">Quản lý đảng viên</button>
+          <ul class="nav-panel">
+            <li><a href="#danh-sach" data-trang-link="danh-sach">Danh sách đảng viên</a></li>
+            <li><a href="#them" data-trang-link="them">Thêm đảng viên</a></li>
+            <li><a href="#excel" data-trang-link="excel">Nhập từ Excel</a></li>
+          </ul>
+        </li>
+        <li class="nav-item hidden" data-quyen="admin">
+          <button class="nav-top has-sub" aria-haspopup="true" aria-expanded="false">Quản trị</button>
+          <ul class="nav-panel">
+            <li><a href="#gui-thong-bao" data-trang-link="gui-thong-bao">Gửi thông báo</a></li>
+            <li><a href="#tao-ky" data-trang-link="tao-ky">Tạo kỳ kiểm điểm</a></li>
+          </ul>
+        </li>
+        <li class="nav-item nav-right nav-user">
+          <button class="nav-top has-sub" aria-haspopup="true" aria-expanded="false"><span id="who"></span></button>
+          <ul class="nav-panel">
+            <li><button class="nav-btn" id="bChange">Đổi mật khẩu</button></li>
+            <li><button class="nav-btn" id="bLogout">Đăng xuất</button></li>
+          </ul>
+        </li>
+      </ul>
+    </nav>
   </header>
   <main>
-    <div class="box">
+    <div class="box" data-trang="thong-tin">
       <h2>Thông tin của tôi</h2>
       <dl id="profile"></dl>
     </div>
 
-    <div class="box">
+    <div class="box" data-trang="thong-bao">
       <h2>Thông báo <span id="tbCount" style="color:var(--red)"></span></h2>
       <div id="tbList"></div>
     </div>
 
-    <div class="box">
+    <div class="box" data-trang="ky">
       <h2>Kỳ kiểm điểm</h2>
       <div id="nhac"></div>
       <div id="kyList"></div>
@@ -75,7 +111,7 @@
       </div>
     </div>
 
-    <div id="duyetBox" class="box hidden">
+    <div id="duyetBox" class="box hidden" data-trang="duyet">
       <h2>Duyệt kiểm điểm</h2>
       <label for="dKy">Chọn kỳ</label><select id="dKy"></select>
       <p id="dSum" class="sub" style="margin-top:10px"></p>
@@ -92,7 +128,7 @@
     </div>
 
     <div id="adminBox" class="hidden">
-      <div class="box">
+      <div class="box" data-trang="them">
         <h2>Thêm đảng viên</h2>
         <div class="grid">
           <div><label for="aName">Họ và tên</label><input id="aName"></div>
@@ -106,7 +142,7 @@
         <button id="bAdd">Tạo tài khoản</button>
         <div id="aMsg" class="msg"></div>
       </div>
-      <div class="box">
+      <div class="box" data-trang="gui-thong-bao">
         <h2>Gửi thông báo</h2>
         <label for="tTitle">Tiêu đề</label><input id="tTitle">
         <label for="tBody">Nội dung</label><textarea id="tBody"></textarea>
@@ -114,7 +150,7 @@
         <button id="bTb">Gửi thông báo</button>
         <div id="tMsg" class="msg"></div>
       </div>
-      <div class="box">
+      <div class="box" data-trang="tao-ky">
         <h2>Tạo kỳ kiểm điểm</h2>
         <div class="grid">
           <div><label for="kTen">Tên kỳ</label><input id="kTen" placeholder="Ví dụ: Quý IV/2026"></div>
@@ -123,7 +159,7 @@
         <button id="bKy">Tạo kỳ</button>
         <div id="kMsg" class="msg"></div>
       </div>
-      <div class="box">
+      <div class="box" data-trang="excel">
         <h2>Nhập danh sách từ Excel</h2>
         <p class="sub">File cần các cột: Họ tên, CCCD, Chi bộ, Chức vụ, Quyền (Quyền bỏ trống sẽ là Đảng viên). Mỗi người được tạo một mật khẩu ngẫu nhiên, bạn tải về file mật khẩu sau khi nhập xong.</p>
         <button class="ghost small" id="bTpl">Tải file mẫu</button>
@@ -133,7 +169,7 @@
         <button id="bImport" class="hidden">Bắt đầu nhập</button>
         <div id="xMsg" class="msg"></div>
       </div>
-      <div id="eBox" class="box hidden">
+      <div id="eBox" class="box hidden" data-trang="danh-sach">
         <h2>Sửa thông tin đảng viên</h2>
         <div class="grid">
           <div><label for="eName">Họ và tên</label><input id="eName"></div>
@@ -147,7 +183,7 @@
         <button id="bESave">Lưu thay đổi</button> <button id="bECancel" class="ghost">Đóng</button>
         <div id="eMsg" class="msg"></div>
       </div>
-      <div class="box">
+      <div class="box" data-trang="danh-sach">
         <h2>Danh sách đảng viên (<span id="count">0</span>)</h2>
         <div id="rMsg" class="msg" style="margin:0 0 12px"></div>
         <div class="tw"><table><thead><tr><th>Họ tên</th><th>CCCD</th><th>Chi bộ</th><th>Chức vụ</th><th>Quyền</th><th>Trạng thái</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
@@ -156,6 +192,6 @@
   </main>
 </div>
 
-<script type="module" src="js/app.js?v=3"></script>
+<script type="module" src="js/app.js?v=4"></script>
 </body>
 </html>

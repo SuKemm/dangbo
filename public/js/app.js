@@ -2,6 +2,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, updatePassword } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-functions.js";
+import { capNhatQuyen } from "./menu.js?v=4";
 
 const firebaseConfig = {
   apiKey: "AIzaSyAfDe_iDi49VTNFVovxqGcTaroKmx_Lpyg",
@@ -83,6 +84,7 @@ $("bPass").onclick = async () => {
 // Trang chính
 async function loadApp(){
   $("who").textContent = me.hoTen + " · " + ROLE[me.role];
+  capNhatQuyen(me.role);
   const rows = [["Họ và tên", me.hoTen], ["Số CCCD", me.cccd], ["Chi bộ", me.chiBo || "—"], ["Chức vụ", me.chucVu || "—"], ["Quyền", ROLE[me.role]]];
   $("profile").innerHTML = rows.map(r => `<dt>${r[0]}</dt><dd></dd>`).join("");
   [...$("profile").querySelectorAll("dd")].forEach((d, i) => d.textContent = rows[i][1]);
@@ -482,7 +484,7 @@ async function loadTb(){
 
 // Theo dõi trạng thái đăng nhập
 onAuthStateChanged(auth, async user => {
-  if (!user) { me = null; $("lPass").value = ""; show("vLogin"); return; }
+  if (!user) { me = null; $("lPass").value = ""; capNhatQuyen(null); show("vLogin"); return; }
   try {
     const s = await getDoc(doc(db, "dangVien", user.uid));
     if (!s.exists()) { await signOut(auth); show("vLogin"); say($("lMsg"), "Tài khoản chưa có hồ sơ đảng viên. Hãy liên hệ quản trị."); return; }

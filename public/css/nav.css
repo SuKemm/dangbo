@@ -1,0 +1,285 @@
+/* ==========================================================
+   nav.css — Thanh menu trên cùng (nền xanh đậm, chữ in hoa,
+   menu xổ xuống, thu gọn thành nút ☰ trên điện thoại)
+   ========================================================== */
+
+:root {
+  --nav-bg:    #0b1530;
+  --nav-ink:   #fff;
+  --nav-hover: rgba(255, 255, 255, .10);
+  --badge:     #c62828;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--nav-bg);
+  border-bottom: 3px solid var(--red);
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+.nav-brand {
+  padding: 18px 20px 18px 0;
+  color: var(--nav-ink);
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: .3px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.nav-list {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nav-item {
+  position: relative;
+}
+
+/* Mục cấp 1: liên kết thường (.nav-link) và nút có menu xổ (.nav-top) */
+.nav .nav-link,
+.nav button.nav-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 18px 14px;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  color: var(--nav-ink);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.nav .nav-link:hover,
+.nav button.nav-top:hover,
+.nav-item.open > button.nav-top {
+  background: var(--nav-hover);
+}
+
+.nav .nav-link:focus-visible,
+.nav button.nav-top:focus-visible,
+.nav-panel a:focus-visible,
+.nav-panel button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -3px;
+}
+
+/* Mũi tên chỉ xuống cho mục có menu xổ */
+.nav button.nav-top.has-sub::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform .15s;
+}
+
+.nav-item.open > button.nav-top.has-sub::after {
+  transform: rotate(-135deg) translate(-1px, -1px);
+}
+
+/* Trang đang xem: gạch chân đỏ dưới mục tương ứng */
+.nav-item.active > .nav-link,
+.nav-item.active > button.nav-top {
+  box-shadow: inset 0 -3px 0 var(--red);
+}
+
+/* Huy hiệu số thông báo mới */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--badge);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* Bảng menu xổ xuống */
+.nav-panel {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 60;
+  min-width: 260px;
+  margin: 0;
+  padding: 6px 0;
+  list-style: none;
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-top: 0;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .25);
+}
+
+.nav-item.open > .nav-panel {
+  display: block;
+}
+
+@media (hover: hover) {
+  .nav-item:hover > .nav-panel {
+    display: block;
+  }
+}
+
+.nav-panel a,
+.nav-panel button.nav-btn {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 11px 18px;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.nav-panel a:hover,
+.nav-panel button.nav-btn:hover,
+.nav-panel a[aria-current="page"] {
+  background: var(--bg);
+  color: var(--red);
+}
+
+/* Mục người dùng bên phải */
+.nav-right {
+  margin-left: auto;
+}
+
+.nav-right > .nav-panel {
+  left: auto;
+  right: 0;
+  min-width: 200px;
+}
+
+.nav .nav-user > button.nav-top {
+  text-transform: none;
+  font-weight: 600;
+}
+
+.nav-user #who {
+  display: block;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Nút ☰ (chỉ hiện trên điện thoại) */
+.nav-burger {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .nav {
+    flex-wrap: wrap;
+  }
+
+  .nav-brand {
+    padding: 14px 0;
+  }
+
+  .nav .nav-burger {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    margin: 0 0 0 auto;
+    padding: 10px;
+    background: none;
+    border: 1px solid rgba(255, 255, 255, .35);
+    border-radius: 4px;
+  }
+
+  .nav-burger span {
+    display: block;
+    width: 22px;
+    height: 2px;
+    background: #fff;
+  }
+
+  .nav-list {
+    display: none;
+    flex: 1 0 100%;
+    flex-direction: column;
+    align-items: stretch;
+    padding-bottom: 8px;
+  }
+
+  .nav.nav-open .nav-list {
+    display: flex;
+  }
+
+  .nav-item {
+    border-top: 1px solid rgba(255, 255, 255, .12);
+  }
+
+  .nav .nav-link,
+  .nav button.nav-top {
+    width: 100%;
+    justify-content: space-between;
+    padding: 14px 4px;
+  }
+
+  .nav-panel,
+  .nav-right > .nav-panel {
+    position: static;
+    min-width: 0;
+    background: rgba(255, 255, 255, .06);
+    border: 0;
+    box-shadow: none;
+  }
+
+  .nav-panel a,
+  .nav-panel button.nav-btn {
+    color: #fff;
+  }
+
+  .nav-panel a:hover,
+  .nav-panel button.nav-btn:hover,
+  .nav-panel a[aria-current="page"] {
+    background: var(--nav-hover);
+    color: #fff;
+  }
+
+  .nav-right {
+    margin-left: 0;
+  }
+
+  .nav-user #who {
+    max-width: none;
+  }
+}

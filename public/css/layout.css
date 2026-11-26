@@ -1,25 +1,16 @@
 /* ==========================================================
-   layout.css — Bố cục: thanh đầu trang, khung nội dung, lưới
+   layout.css — Bố cục: chuyển trang, khung nội dung, lưới
    ========================================================== */
 
-/* Thanh đầu trang (tên, quyền, nút đổi mật khẩu / đăng xuất) */
-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 20px;
-  border-bottom: 3px solid var(--red);
-  background: var(--card);
+/* Thanh menu: xem nav.css */
+
+/* Chuyển trang: mỗi mục (data-trang) chỉ hiện khi đang được chọn (menu.js thêm class trang-hien) */
+[data-trang] {
+  display: none;
 }
 
-header b {
-  font-size: 18px;
-}
-
-header span {
-  color: var(--mute);
-  font-size: 14px;
+[data-trang].trang-hien {
+  display: block;
 }
 
 /* Vùng nội dung chính */
