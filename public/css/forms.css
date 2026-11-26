@@ -1,0 +1,49 @@
+/* ==========================================================
+   forms.css — Biểu mẫu: nhãn, ô nhập, thông báo trạng thái
+   ========================================================== */
+
+label {
+  display: block;
+  font-weight: 600;
+  font-size: 14px;
+  margin: 12px 0 4px;
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+}
+
+textarea {
+  min-height: 110px;
+  resize: vertical;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: 2px solid var(--red);
+  outline-offset: 1px;
+}
+
+/* Dòng thông báo dưới biểu mẫu: .err lỗi, .ok thành công */
+.msg {
+  margin-top: 12px;
+  font-size: 14px;
+  min-height: 20px;
+}
+
+.err {
+  color: var(--err);
+}
+
+.ok {
+  color: var(--ok);
+}

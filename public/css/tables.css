@@ -1,0 +1,27 @@
+/* ==========================================================
+   tables.css — Bảng dữ liệu
+   ========================================================== */
+
+/* Bọc bảng để cuộn ngang trên màn hình nhỏ */
+.tw {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+th {
+  color: var(--mute);
+  font-weight: 600;
+}

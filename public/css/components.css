@@ -1,0 +1,46 @@
+/* ==========================================================
+   components.css — Thành phần riêng: danh sách kỳ, khối chữ,
+   thông tin cá nhân
+   ========================================================== */
+
+/* Một dòng trong danh sách kỳ kiểm điểm */
+.ky {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.ky .sub {
+  margin: 2px 0 0;
+  font-size: 14px;
+}
+
+/* Khối hiển thị văn bản (bài kiểm điểm, nhắc nhở, nội dung thông báo) */
+.txt {
+  white-space: pre-wrap;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 10px 12px;
+  margin: 8px 0;
+}
+
+/* Thông tin của tôi: nhãn bên trái, giá trị bên phải */
+dl {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 8px 12px;
+  margin: 0;
+}
+
+dt {
+  color: var(--mute);
+}
+
+dd {
+  margin: 0;
+}

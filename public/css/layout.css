@@ -1,0 +1,58 @@
+/* ==========================================================
+   layout.css — Bố cục: thanh đầu trang, khung nội dung, lưới
+   ========================================================== */
+
+/* Thanh đầu trang (tên, quyền, nút đổi mật khẩu / đăng xuất) */
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 20px;
+  border-bottom: 3px solid var(--red);
+  background: var(--card);
+}
+
+header b {
+  font-size: 18px;
+}
+
+header span {
+  color: var(--mute);
+  font-size: 14px;
+}
+
+/* Vùng nội dung chính */
+main {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 24px 16px;
+}
+
+/* Khung (thẻ) chứa từng mục */
+.box {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 22px;
+  margin-bottom: 20px;
+}
+
+/* Khung hẹp, căn giữa (đăng nhập, đổi mật khẩu) */
+.narrow {
+  max-width: 400px;
+  margin: 8vh auto 0;
+}
+
+/* Lưới 2 cột cho biểu mẫu, 1 cột trên điện thoại */
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 14px;
+}
+
+@media (max-width: 600px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}

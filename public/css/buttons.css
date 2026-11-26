@@ -1,0 +1,51 @@
+/* ==========================================================
+   buttons.css — Nút bấm và các kiểu nút
+   ========================================================== */
+
+/* Nút mặc định (nền đỏ) */
+button {
+  margin-top: 16px;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--red);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:hover {
+  background: var(--red2);
+}
+
+button:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 1px;
+}
+
+button:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+/* Nút viền, nền trong suốt (thao tác phụ) */
+button.ghost {
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  margin-top: 0;
+}
+
+/* Nút nhỏ (trong bảng, thanh đầu trang) */
+button.small {
+  margin: 0;
+  padding: 5px 10px;
+  font-size: 13px;
+}
+
+/* Nút nguy hiểm (xóa) — đặt sau .ghost để đè màu viền */
+button.danger {
+  color: var(--err);
+  border-color: var(--err);
+}

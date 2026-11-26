@@ -1,0 +1,63 @@
+/* ==========================================================
+   base.css — Nền tảng: biến màu, reset, chữ, tiêu đề
+   ========================================================== */
+
+/* Màu sắc (chế độ sáng) */
+:root {
+  --bg:   #f6f4f1;  /* nền trang */
+  --card: #fff;     /* nền khung nội dung */
+  --ink:  #241f1f;  /* màu chữ chính */
+  --mute: #6b6360;  /* chữ phụ */
+  --line: #ddd6d0;  /* đường kẻ, viền */
+  --red:  #9c1f1f;  /* màu nhấn chính */
+  --red2: #7d1818;  /* màu nhấn khi rê chuột */
+  --ok:   #1f6b3a;  /* thông báo thành công */
+  --err:  #b3261e;  /* thông báo lỗi */
+}
+
+/* Màu sắc (chế độ tối, theo cài đặt của thiết bị) */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg:   #1c1918;
+    --card: #272322;
+    --ink:  #f1ebe8;
+    --mute: #a79e9a;
+    --line: #3c3634;
+    --red:  #e06060;
+    --red2: #c94c4c;
+    --ok:   #6fcf8f;
+    --err:  #ff8a80;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.55 "Segoe UI", system-ui, sans-serif;
+}
+
+/* Ẩn phần tử (JS bật/tắt class này) */
+.hidden {
+  display: none !important;
+}
+
+/* Tiêu đề và đoạn mô tả */
+h1 {
+  font-size: 24px;
+  margin: 0 0 4px;
+}
+
+h2 {
+  font-size: 18px;
+  margin: 0 0 14px;
+}
+
+p.sub {
+  color: var(--mute);
+  margin: 0 0 18px;
+}
