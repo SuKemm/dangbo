@@ -1,5 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, updatePassword, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, updatePassword } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-functions.js";
 
@@ -16,9 +16,6 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 const fns = getFunctions(app, "asia-southeast1");
-// App phụ: dùng để tạo tài khoản mà không làm admin bị đăng xuất
-const app2 = initializeApp(firebaseConfig, "tao-tai-khoan");
-const auth2 = getAuth(app2);
 
 const $ = id => document.getElementById(id);
 const toEmail = cccd => cccd + "@tragiang.local";
@@ -36,6 +33,13 @@ function errText(e){
   if (c.includes("permission-denied")) return "Bạn không có quyền thực hiện thao tác này.";
   if (c.includes("requires-recent-login")) return "Phiên đăng nhập đã cũ. Hãy đăng xuất, đăng nhập lại rồi đổi mật khẩu.";
   return "Có lỗi xảy ra (" + (c || e.message) + ").";
+}
+
+// Lỗi từ Cloud Functions: ưu tiên hiện thông báo tiếng Việt do server trả về
+function fnErr(e){
+  const m = e.message || "";
+  if ((e.code || "").startsWith("functions/") && m && m.toLowerCase() !== "internal") return m;
+  return errText(e);
 }
 
 // Đăng nhập
@@ -105,7 +109,10 @@ async function loadList(){
     });
     const tdb = document.createElement("td"), b = document.createElement("button");
     b.className = "ghost small"; b.textContent = "Đặt lại mật khẩu"; b.onclick = () => resetPw(x, b);
-    tdb.appendChild(b); tr.appendChild(tdb);
+    const bs = el("button", "Sửa", "ghost small"), bx = el("button", "Xóa", "ghost small danger");
+    bs.style.marginLeft = bx.style.marginLeft = "6px";
+    bs.onclick = () => openEdit(x); bx.onclick = () => xoaDv(x, bx);
+    tdb.append(b, bs, bx); tr.appendChild(tdb);
     tb.appendChild(tr);
   });
 }
@@ -118,7 +125,7 @@ async function resetPw(x, b){
     say($("rMsg"), "Mật khẩu tạm của " + r.data.hoTen + ": " + r.data.matKhau + "\nChỉ hiện một lần. Hãy gửi riêng cho người đó, họ sẽ phải đổi mật khẩu khi đăng nhập.", true);
     $("rMsg").style.whiteSpace = "pre-line";
     loadList();
-  } catch(e){ say($("rMsg"), "Không đặt lại được: " + (e.message || e.code)); }
+  } catch(e){ say($("rMsg"), "Không đặt lại được: " + fnErr(e)); }
   b.disabled = false;
 }
 
@@ -126,20 +133,50 @@ $("bAdd").onclick = async () => {
   const hoTen = $("aName").value.trim(), cccd = $("aCccd").value.trim(), pw = $("aPass").value;
   if (!hoTen) return say($("aMsg"), "Hãy nhập họ và tên.");
   if (!/^\d{12}$/.test(cccd)) return say($("aMsg"), "Số CCCD phải gồm 12 chữ số.");
-  if (pw.length < 8) return say($("aMsg"), "Mật khẩu ban đầu cần ít nhất 8 ký tự.");
+  if (pw && pw.length < 8) return say($("aMsg"), "Mật khẩu ban đầu cần ít nhất 8 ký tự (hoặc để trống để hệ thống tự tạo).");
   $("bAdd").disabled = true; say($("aMsg"), "Đang tạo...", true);
   try {
-    const cred = await createUserWithEmailAndPassword(auth2, toEmail(cccd), pw);
-    await setDoc(doc(db, "dangVien", cred.user.uid), {
-      hoTen, cccd, chiBo: $("aChiBo").value.trim(), chucVu: $("aChucVu").value.trim(),
-      role: $("aRole").value, batBuocDoiMk: true, ngayTao: serverTimestamp()
+    const r = await httpsCallable(fns, "taoDangVien")({
+      hoTen, cccd, chiBo: $("aChiBo").value.trim(), chucVu: $("aChucVu").value.trim(), role: $("aRole").value, matKhau: pw
     });
-    await signOut(auth2);
-    say($("aMsg"), "Đã tạo tài khoản cho " + hoTen + ". Hãy gửi số CCCD và mật khẩu ban đầu cho họ.", true);
+    say($("aMsg"), "Đã tạo tài khoản cho " + hoTen + ".\nSố CCCD: " + cccd + "\nMật khẩu ban đầu: " + r.data.matKhau + "\nHãy gửi riêng cho họ, họ sẽ phải đổi mật khẩu khi đăng nhập lần đầu.", true);
+    $("aMsg").style.whiteSpace = "pre-line";
     ["aName","aCccd","aChiBo","aChucVu","aPass"].forEach(i => $(i).value = "");
     loadList();
-  } catch(e){ say($("aMsg"), errText(e)); }
+  } catch(e){ say($("aMsg"), fnErr(e)); }
   $("bAdd").disabled = false;
+};
+
+// ===== Sửa / xóa đảng viên =====
+let editUid = null;
+function openEdit(x){
+  editUid = x.uid;
+  $("eName").value = x.hoTen || ""; $("eCccd").value = x.cccd || ""; $("eChiBo").value = x.chiBo || ""; $("eChucVu").value = x.chucVu || ""; $("eRole").value = x.role || "dangvien";
+  say($("eMsg"), "");
+  $("eBox").classList.remove("hidden"); $("eBox").scrollIntoView({ behavior: "smooth" });
+}
+$("bECancel").onclick = () => { editUid = null; $("eBox").classList.add("hidden"); };
+$("bESave").onclick = async () => {
+  const hoTen = $("eName").value.trim();
+  if (!hoTen) return say($("eMsg"), "Hãy nhập họ và tên.");
+  $("bESave").disabled = true; say($("eMsg"), "Đang lưu...", true);
+  try {
+    await httpsCallable(fns, "suaDangVien")({ uid: editUid, hoTen, chiBo: $("eChiBo").value.trim(), chucVu: $("eChucVu").value.trim(), role: $("eRole").value });
+    say($("eMsg"), "Đã lưu thay đổi.", true);
+    await loadList();
+  } catch(e){ say($("eMsg"), fnErr(e)); }
+  $("bESave").disabled = false;
+};
+async function xoaDv(x, b){
+  if (!confirm("XÓA " + x.hoTen + " (CCCD " + x.cccd + ")?\nTài khoản đăng nhập sẽ bị xóa vĩnh viễn. Các bài kiểm điểm đã làm vẫn được giữ lại.")) return;
+  if (!confirm("Xác nhận lần cuối: xóa " + x.hoTen + "?")) return;
+  b.disabled = true; say($("rMsg"), "Đang xóa...", true);
+  try {
+    const r = await httpsCallable(fns, "xoaDangVien")({ uid: x.uid });
+    say($("rMsg"), "Đã xóa " + r.data.hoTen + ".", true);
+    if (editUid === x.uid) $("bECancel").click();
+    await loadList();
+  } catch(e){ say($("rMsg"), fnErr(e)); b.disabled = false; }
 };
 
 // ===== Nhập từ Excel =====
@@ -193,18 +230,10 @@ $("xFile").onchange = async e => {
 };
 
 async function makeOne(p, pw){
-  for (let t = 1; t <= 3; t++) {
-    try {
-      const cred = await createUserWithEmailAndPassword(auth2, toEmail(p.cccd), pw);
-      try {
-        await setDoc(doc(db, "dangVien", cred.user.uid), { hoTen: p.hoTen, cccd: p.cccd, chiBo: p.chiBo, chucVu: p.chucVu, role: p.role, batBuocDoiMk: true, ngayTao: serverTimestamp() });
-      } catch(e){ await signOut(auth2); return "Lỗi lưu hồ sơ (" + (e.code || e.message) + "), tài khoản đăng nhập đã tạo nhưng chưa có hồ sơ"; }
-      await signOut(auth2); return "OK";
-    } catch(e){
-      if ((e.code || "").includes("too-many-requests") && t < 3) { await sleep(20000 * t); continue; }
-      return errText(e);
-    }
-  }
+  try {
+    await httpsCallable(fns, "taoDangVien")({ hoTen: p.hoTen, cccd: p.cccd, chiBo: p.chiBo, chucVu: p.chucVu, role: p.role, matKhau: pw });
+    return "OK";
+  } catch(e){ return fnErr(e); }
 }
 
 $("bImport").onclick = async () => {
@@ -221,7 +250,7 @@ $("bImport").onclick = async () => {
     const r = await makeOne(p, pw);
     if (r === "OK") ok++;
     out.push([p.hoTen, p.cccd, p.chiBo, p.chucVu, ROLE[p.role], r === "OK" ? pw : "", r === "OK" ? "Đã tạo" : r]);
-    await sleep(300);
+    await sleep(100);
   }
   window.removeEventListener("beforeunload", warn);
   const ws = XLSX.utils.aoa_to_sheet(out); ws["!cols"] = [{ wch: 24 }, { wch: 16 }, { wch: 16 }, { wch: 18 }, { wch: 12 }, { wch: 18 }, { wch: 40 }];

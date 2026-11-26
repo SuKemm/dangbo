@@ -32,3 +32,4 @@ textarea:focus{outline:2px solid var(--red);outline-offset:1px}
 .ky .sub{margin:2px 0 0;font-size:14px}
 .txt{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:10px 12px;margin:8px 0}
 dl{display:grid;grid-template-columns:140px 1fr;gap:8px 12px;margin:0}dt{color:var(--mute)}dd{margin:0}
+button.danger{color:var(--err);border-color:var(--err)}
