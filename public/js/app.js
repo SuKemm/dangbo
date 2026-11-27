@@ -1,8 +1,9 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, updatePassword } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs, query, where, serverTimestamp, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-functions.js";
-import { capNhatQuyen } from "./menu.js?v=4";
+import { capNhatQuyen } from "./menu.js?v=7";
+import { inBaiKiemDiem } from "./print.js?v=7";
 
 const firebaseConfig = {
   apiKey: "AIzaSyAfDe_iDi49VTNFVovxqGcTaroKmx_Lpyg",
@@ -20,6 +21,13 @@ const fns = getFunctions(app, "asia-southeast1");
 
 const $ = id => document.getElementById(id);
 const toEmail = cccd => cccd + "@tragiang.local";
+
+// Ghi một dòng vào nhật ký hoạt động (không để lỗi ghi nhật ký làm hỏng thao tác chính)
+async function ghiNk(hanhDong, doiTuong, chiTiet){
+  try {
+    await setDoc(doc(collection(db, "nhatKy")), { hanhDong, nguoiThucHien: auth.currentUser.uid, doiTuong: doiTuong || null, chiTiet: chiTiet || null, thoiGian: serverTimestamp() });
+  } catch(e){ /* bỏ qua */ }
+}
 const ROLE = { admin: "Quản trị", chiuy: "Chi ủy", dangvien: "Đảng viên" };
 let me = null, forced = false;
 
@@ -95,6 +103,7 @@ async function loadApp(){
   loadTb();
   loadKy();
   if (me.role === "admin") loadList();
+  vaoTrang();
 }
 
 async function loadList(){
@@ -303,7 +312,7 @@ async function renderKy(){
     b.onclick = () => openForm(k, m); act.appendChild(b);
     if (me.role === "admin") {
       const c = el("button", mo ? "Đóng kỳ" : "Mở lại", "ghost small"); c.style.marginLeft = "6px";
-      c.onclick = async () => { await updateDoc(doc(db, "kyKiemDiem", k.id), { trangThai: mo ? "dong" : "mo" }); loadKy(); };
+      c.onclick = async () => { await updateDoc(doc(db, "kyKiemDiem", k.id), { trangThai: mo ? "dong" : "mo" }); ghiNk(mo ? "dongKy" : "moKy", null, { ten: k.ten }); loadKy(); };
       act.appendChild(c);
     }
     row.append(info, act); box.appendChild(row);
@@ -343,6 +352,11 @@ async function saveKd(submit){
   } catch(e){ say($("kdMsg"), errText(e)); }
   $("bLuu").disabled = $("bNop").disabled = false;
 }
+$("bInKd").onclick = () => inBaiKiemDiem({
+  chiBo: me.chiBo, hoTen: me.hoTen, chucVu: me.chucVu, kyTen: formKy && formKy.ten,
+  uuDiem: $("fUu").value, hanChe: $("fHan").value, phuongHuong: $("fPh").value,
+  nhanXet: formDoc && formDoc.nhanXet, xepLoai: formDoc && formDoc.xepLoai, nguoiNhanXet: formDoc && formDoc.nguoiNhanXet
+});
 $("bLuu").onclick = () => saveKd(false);
 $("bNop").onclick = () => saveKd(true);
 
@@ -351,7 +365,7 @@ $("bKy").onclick = async () => {
   if (!ten || !han) return say($("kMsg"), "Hãy nhập tên kỳ và hạn nộp.");
   try {
     await setDoc(doc(collection(db, "kyKiemDiem")), { ten, hanNop: han, trangThai: "mo", ngayTao: serverTimestamp() });
-    say($("kMsg"), "Đã tạo kỳ " + ten + ".", true); $("kTen").value = ""; $("kHan").value = ""; loadKy();
+    ghiNk("taoKy", null, { ten, hanNop: han }); say($("kMsg"), "Đã tạo kỳ " + ten + ".", true); $("kTen").value = ""; $("kHan").value = ""; loadKy();
   } catch(e){ say($("kMsg"), errText(e)); }
 };
 
@@ -366,7 +380,7 @@ $("dKy").onchange = loadDuyet;
 const sttOf = x => !x.kd || x.kd.trangThai !== "daNop" ? "Chưa nộp" : x.kd.xepLoai ? x.kd.xepLoai : "Chờ nhận xét";
 
 async function loadDuyet(){
-  const kyId = $("dKy").value; if (!kyId) { $("dRows").textContent = ""; $("dSum").textContent = ""; return; }
+  const kyId = $("dKy").value; if (!kyId) { $("dRows").textContent = ""; $("dSum").textContent = ""; $("bNhacAll").classList.add("hidden"); return; }
   const adm = me.role === "admin", cb = me.chiBo || "";
   try {
     const [ms, ks] = await Promise.all([
@@ -376,18 +390,52 @@ async function loadDuyet(){
     const kd = {}; ks.forEach(d => kd[d.data().uid] = { id: d.id, ...d.data() });
     duyet = ms.docs.map(d => ({ uid: d.id, ...d.data(), kd: kd[d.id] || null }))
       .sort((a, b) => (a.chiBo || "").localeCompare(b.chiBo || "") || a.hoTen.localeCompare(b.hoTen));
-    const nop = duyet.filter(x => x.kd && x.kd.trangThai === "daNop").length;
-    $("dSum").textContent = "Đã nộp " + nop + "/" + duyet.length + " người.";
-    const tb = $("dRows"); tb.textContent = "";
-    duyet.forEach(x => {
-      const tr = el("tr");
-      [x.hoTen, x.chiBo || "—", sttOf(x)].forEach(t => tr.appendChild(el("td", t)));
-      const td = el("td");
-      if (x.kd && x.kd.trangThai === "daNop") { const b = el("button", "Xem", "small"); b.onclick = () => openDetail(x); td.appendChild(b); }
-      tr.appendChild(td); tb.appendChild(tr);
-    });
+    renderDuyet();
   } catch(e){ $("dSum").textContent = errText(e); }
 }
+
+const kyTenDuyet = () => (kyAll.find(k => k.id === $("dKy").value) || {}).ten || "";
+
+function renderDuyet(){
+  const ky = kyAll.find(k => k.id === $("dKy").value), mo = !!ky && ky.trangThai === "mo", meUid = auth.currentUser.uid;
+  const nop = duyet.filter(x => x.kd && x.kd.trangThai === "daNop").length;
+  const chua = duyet.filter(x => sttOf(x) === "Chưa nộp"), nhacDuoc = chua.filter(x => x.uid !== meUid);
+  $("dSum").textContent = "Đã nộp " + nop + "/" + duyet.length + " người. Chưa nộp: " + chua.length + ".";
+  $("bNhacAll").classList.toggle("hidden", !(mo && nhacDuoc.length));
+  $("bNhacAll").textContent = "Nhắc " + nhacDuoc.length + " người chưa nộp";
+  const loc = $("dLoc").value;
+  const hien = duyet.filter(x => {
+    const s = sttOf(x);
+    return loc === "all" || (loc === "chua" && s === "Chưa nộp") || (loc === "cho" && s === "Chờ nhận xét") || (loc === "xong" && !!(x.kd && x.kd.xepLoai));
+  });
+  const tb = $("dRows"); tb.textContent = "";
+  if (!hien.length) { const tr = el("tr"), td = el("td", "Không có ai trong mục này."); td.colSpan = 4; tr.appendChild(td); tb.appendChild(tr); return; }
+  hien.forEach(x => {
+    const tr = el("tr");
+    [x.hoTen, x.chiBo || "—", sttOf(x)].forEach(t => tr.appendChild(el("td", t)));
+    const td = el("td");
+    if (x.kd && x.kd.trangThai === "daNop") { const b = el("button", "Xem", "small"); b.onclick = () => openDetail(x); td.appendChild(b); }
+    else if (mo && x.uid !== meUid) { const b = el("button", "Nhắc", "ghost small"); b.onclick = () => goiNhac({ kyId: ky.id, uid: x.uid }, b); td.appendChild(b); }
+    tr.appendChild(td); tb.appendChild(tr);
+  });
+}
+$("dLoc").onchange = renderDuyet;
+
+// Nhắc nộp bài: server kiểm tra quyền, bỏ qua người đã nộp và người vừa được nhắc trong 6 giờ
+async function goiNhac(data, btn){
+  const msg = $("dNhacMsg"); btn.disabled = true; say(msg, "Đang gửi nhắc...", true);
+  try {
+    const r = (await httpsCallable(fns, "nhacNop")(data)).data, ps = ["Đã nhắc " + r.daNhac + " người"];
+    if (r.boQua) ps.push(r.boQua + " người vừa được nhắc trong 6 giờ qua nên bỏ qua");
+    if (r.daNop) ps.push(r.daNop + " người đã nộp bài");
+    say(msg, ps.join(", ") + ".", true);
+  } catch(e){ say(msg, fnErr(e)); }
+  btn.disabled = false;
+}
+$("bNhacAll").onclick = () => {
+  const n = duyet.filter(x => sttOf(x) === "Chưa nộp" && x.uid !== auth.currentUser.uid).length;
+  if (confirm("Gửi nhắc nộp bài tới " + n + " người chưa nộp?")) goiNhac({ kyId: $("dKy").value }, $("bNhacAll"));
+};
 
 function openDetail(x){
   dCur = x; const k = x.kd;
@@ -401,15 +449,24 @@ $("bDuyet").onclick = async () => {
   if (!$("dXep").value) return say($("dMsg"), "Hãy chọn mức xếp loại.");
   try {
     await updateDoc(doc(db, "kiemDiem", dCur.kd.id), { nhanXet: $("dNx").value.trim(), xepLoai: $("dXep").value, nguoiNhanXet: me.hoTen, ngayNhanXet: serverTimestamp() });
-    say($("dMsg"), "Đã lưu nhận xét.", true); loadDuyet();
+    ghiNk("nhanXet", dCur.uid, { ky: kyTenDuyet(), xepLoai: $("dXep").value }); say($("dMsg"), "Đã lưu nhận xét.", true); loadDuyet();
   } catch(e){ say($("dMsg"), errText(e)); }
 };
 $("bTra").onclick = async () => {
   if (!confirm("Trả bài lại để " + dCur.hoTen + " sửa? Nhận xét và xếp loại hiện có sẽ bị xóa.")) return;
   try {
     await updateDoc(doc(db, "kiemDiem", dCur.kd.id), { trangThai: "nhap", xepLoai: "", nhanXet: "" });
-    $("dDetail").classList.add("hidden"); loadDuyet();
+    ghiNk("traLaiBai", dCur.uid, { ky: kyTenDuyet() }); $("dDetail").classList.add("hidden"); loadDuyet();
   } catch(e){ say($("dMsg"), errText(e)); }
+};
+$("bInDt").onclick = () => {
+  if (!dCur) return;
+  const k = dCur.kd, xep = $("dXep").value;
+  inBaiKiemDiem({
+    chiBo: dCur.chiBo, hoTen: dCur.hoTen, chucVu: dCur.chucVu, kyTen: kyTenDuyet(),
+    uuDiem: k.uuDiem, hanChe: k.hanChe, phuongHuong: k.phuongHuong,
+    nhanXet: $("dNx").value, xepLoai: xep, nguoiNhanXet: k.nguoiNhanXet || (xep ? me.hoTen : "")
+  });
 };
 $("bXuat").onclick = () => {
   const k = kyAll.find(k => k.id === $("dKy").value);
@@ -437,6 +494,7 @@ $("bTb").onclick = async () => {
   $("bTb").disabled = true;
   try {
     await setDoc(doc(collection(db, "thongBao")), { tieuDe, noiDung, doiTuong, nguoiGui: me.hoTen, ngayGui: serverTimestamp() });
+    ghiNk("guiThongBao", null, { tieuDe, doiTuong });
     say($("tMsg"), "Đã gửi thông báo.", true); $("tTitle").value = ""; $("tBody").value = ""; loadTb();
   } catch(e){ say($("tMsg"), errText(e)); }
   $("bTb").disabled = false;
@@ -445,8 +503,11 @@ $("bTb").onclick = async () => {
 async function loadTb(){
   const box = $("tbList"), cb = me.chiBo || "", C = collection(db, "thongBao"), uid = auth.currentUser.uid;
   try {
-    const snaps = me.role === "admin" ? [await getDocs(C)]
-      : await Promise.all([getDocs(query(C, where("doiTuong", "==", "tatca"))), getDocs(query(C, where("doiTuong", "==", cb)))]);
+    const own = "uid:" + uid;
+    // Quản trị: mọi thông báo chung (trừ nhắc riêng của người khác: mã bắt đầu bằng "uid:"); người khác: chung, chi bộ mình, và nhắc riêng cho mình
+    const snaps = me.role === "admin"
+      ? await Promise.all([getDocs(query(C, where("doiTuong", "<", "uid:"))), getDocs(query(C, where("doiTuong", ">=", "uid;"))), getDocs(query(C, where("doiTuong", "==", own)))])
+      : await Promise.all([getDocs(query(C, where("doiTuong", "==", "tatca"))), getDocs(query(C, where("doiTuong", "==", cb))), getDocs(query(C, where("doiTuong", "==", own)))]);
     const seen = {}; snaps.forEach(s => s.forEach(d => seen[d.id] = { id: d.id, ...d.data() }));
     const ms = t => t.ngayGui && t.ngayGui.toMillis ? t.ngayGui.toMillis() : Date.now();
     const list = Object.values(seen).sort((a, b) => ms(b) - ms(a)).slice(0, 20);
@@ -459,7 +520,7 @@ async function loadTb(){
     list.forEach((t, i) => {
       const d = el("details"), sm = el("summary"); sm.style.cssText = "cursor:pointer;padding:9px 0;border-bottom:1px solid var(--line)";
       sm.appendChild(el("b", t.tieuDe));
-      const meta = el("span", ngayStr(t.ngayGui) + ", gửi tới " + (t.doiTuong === "tatca" ? "toàn đảng bộ" : t.doiTuong)); meta.style.cssText = "color:var(--mute);font-size:14px;margin-left:8px";
+      const meta = el("span", ngayStr(t.ngayGui) + ", gửi tới " + (t.doiTuong === "tatca" ? "toàn đảng bộ" : t.doiTuong.startsWith("uid:") ? "riêng bạn" : t.doiTuong)); meta.style.cssText = "color:var(--mute);font-size:14px;margin-left:8px";
       sm.appendChild(meta);
       let nw = null;
       if (!reads[i]) { nw = el("span", "Mới"); nw.style.cssText = "color:var(--red);font-weight:700;margin-left:8px"; sm.appendChild(nw); }
@@ -468,10 +529,17 @@ async function loadTb(){
         const b = el("button", "Xem ai đã đọc", "ghost small"), out = el("div", null, "msg"); out.style.whiteSpace = "pre-line";
         b.onclick = async () => {
           const rs = await getDocs(collection(db, "thongBao", t.id, "daDoc")), done = new Set(rs.docs.map(x => x.id));
-          const tg = allMembers.filter(m => t.doiTuong === "tatca" || m.chiBo === t.doiTuong);
+          const tg = allMembers.filter(m => t.doiTuong === "tatca" || m.chiBo === t.doiTuong || "uid:" + m.uid === t.doiTuong);
           out.textContent = "Đã đọc " + rs.size + "/" + tg.length + " người." + (rs.size ? "\nĐã đọc: " + rs.docs.map(x => x.data().hoTen).join(", ") : "");
         };
-        d.appendChild(b); d.appendChild(out);
+        const bx = el("button", "Xóa thông báo", "ghost small danger"); bx.style.marginLeft = "6px";
+        bx.onclick = async () => {
+          if (!confirm("Xóa thông báo \"" + t.tieuDe + "\"? Không khôi phục được.")) return;
+          bx.disabled = true;
+          try { await httpsCallable(fns, "xoaThongBao")({ id: t.id }); loadTb(); }
+          catch(e){ out.textContent = fnErr(e); out.className = "msg err"; bx.disabled = false; }
+        };
+        d.append(b, bx, out);
       }
       d.addEventListener("toggle", async () => {
         if (!d.open || !nw) return;
@@ -481,6 +549,80 @@ async function loadTb(){
     });
   } catch(e){ box.textContent = ""; box.appendChild(el("p", errText(e), "msg err")); }
 }
+
+// ===== Nhật ký hoạt động (chỉ quản trị) =====
+const NK = {
+  datLaiMatKhau: "Đặt lại mật khẩu", taoDangVien: "Thêm đảng viên", suaDangVien: "Sửa thông tin đảng viên", xoaDangVien: "Xóa đảng viên",
+  guiThongBao: "Gửi thông báo", xoaThongBao: "Xóa thông báo", nhacNop: "Nhắc nộp kiểm điểm",
+  taoKy: "Tạo kỳ kiểm điểm", dongKy: "Đóng kỳ", moKy: "Mở lại kỳ", traLaiBai: "Trả bài để sửa", nhanXet: "Nhận xét, xếp loại"
+};
+const NK_TRUONG = { hoTen: "Họ tên", chiBo: "Chi bộ", chucVu: "Chức vụ", role: "Quyền" };
+let nkAll = [];
+
+(() => {
+  const s = $("nkLoc"), o0 = el("option", "Tất cả hành động"); o0.value = ""; s.appendChild(o0);
+  Object.entries(NK).forEach(([k, v]) => { const o = el("option", v); o.value = k; s.appendChild(o); });
+})();
+
+function tenUid(uid, ct){
+  if (!uid) return "—";
+  const m = allMembers.find(x => x.uid === uid);
+  if (m) return m.hoTen;
+  return ct && ct.hoTen ? ct.hoTen + " (đã xóa)" : "(tài khoản đã xóa)";
+}
+
+function moTaNk(x){
+  const c = x.chiTiet || {}, g = v => (v == null || v === "" ? "—" : v);
+  switch (x.hanhDong) {
+    case "taoDangVien": return c.hoTen + " (" + (ROLE[c.role] || c.role) + ")";
+    case "suaDangVien": {
+      const ds = Object.keys(NK_TRUONG).filter(k => ((c.truoc || {})[k] || "") !== ((c.sau || {})[k] || ""))
+        .map(k => NK_TRUONG[k] + ": " + g(k === "role" ? ROLE[c.truoc[k]] : c.truoc[k]) + " → " + g(k === "role" ? ROLE[c.sau[k]] : c.sau[k]));
+      return tenUid(x.doiTuong, c.sau) + (ds.length ? ". " + ds.join("; ") : ". Không có thay đổi.");
+    }
+    case "xoaDangVien": return c.hoTen + " (" + g(c.chiBo) + ")";
+    case "guiThongBao": return "\"" + c.tieuDe + "\" gửi tới " + (c.doiTuong === "tatca" ? "toàn đảng bộ" : c.doiTuong);
+    case "xoaThongBao": return "\"" + c.tieuDe + "\"";
+    case "nhacNop": return "Kỳ " + c.ky + ": " + c.soNguoi + " người";
+    case "taoKy": return c.ten + " (hạn nộp " + fmtDate(c.hanNop) + ")";
+    case "dongKy": case "moKy": return c.ten;
+    case "traLaiBai": return tenUid(x.doiTuong) + ", kỳ " + c.ky;
+    case "nhanXet": return tenUid(x.doiTuong) + ", kỳ " + c.ky + ": " + g(c.xepLoai);
+    case "datLaiMatKhau": return tenUid(x.doiTuong);
+    default: return "";
+  }
+}
+
+function renderNk(){
+  const loc = $("nkLoc").value, tb = $("nkRows"); tb.textContent = "";
+  const ds = nkAll.filter(x => !loc || x.hanhDong === loc);
+  if (!ds.length) { const tr = el("tr"), td = el("td", "Chưa có hoạt động nào."); td.colSpan = 4; tr.appendChild(td); tb.appendChild(tr); return; }
+  ds.forEach(x => {
+    const tr = el("tr");
+    [x.thoiGian && x.thoiGian.toDate ? x.thoiGian.toDate().toLocaleString("vi-VN") : "vừa xong", NK[x.hanhDong] || x.hanhDong, tenUid(x.nguoiThucHien), moTaNk(x)]
+      .forEach(t => tr.appendChild(el("td", t)));
+    tb.appendChild(tr);
+  });
+}
+
+async function loadNk(){
+  say($("nkMsg"), "Đang tải...", true);
+  try {
+    if (!allMembers.length) await loadList();
+    const s = await getDocs(query(collection(db, "nhatKy"), orderBy("thoiGian", "desc"), limit(200)));
+    nkAll = s.docs.map(d => d.data());
+    say($("nkMsg"), "", true); renderNk();
+  } catch(e){ say($("nkMsg"), errText(e)); }
+}
+$("nkLoc").onchange = renderNk;
+$("bNk").onclick = loadNk;
+
+// Mở trang nào thì tải dữ liệu trang đó (nhật ký chỉ tải khi quản trị mở trang)
+function vaoTrang(){
+  let t = ""; try { t = decodeURIComponent(location.hash.slice(1)); } catch(e){}
+  if (t === "nhat-ky" && me && me.role === "admin") loadNk();
+}
+window.addEventListener("hashchange", vaoTrang);
 
 // Theo dõi trạng thái đăng nhập
 onAuthStateChanged(auth, async user => {

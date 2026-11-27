@@ -25,3 +25,9 @@ th {
   color: var(--mute);
   font-weight: 600;
 }
+
+/* Bảng nhật ký: cột "Chi tiết" được xuống dòng thay vì kéo dài ngang */
+table.nk td:last-child {
+  white-space: normal;
+  min-width: 280px;
+}

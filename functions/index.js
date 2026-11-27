@@ -194,3 +194,105 @@ exports.xoaDangVien = onCall(OPT, async (request) => {
   await ghiNhatKy(db, "xoaDangVien", request.auth.uid, uid, { hoTen: hs.hoTen, cccd: hs.cccd, chiBo: hs.chiBo || "", role: hs.role });
   return { ok: true, hoTen: hs.hoTen };
 });
+
+// ===== Xóa thông báo (xóa luôn bản ghi "đã đọc" đi kèm) =====
+exports.xoaThongBao = onCall(OPT, async (request) => {
+  const db = await canQuanTri(request);
+  const id = text(request.data && request.data.id, 128, "mã thông báo", true);
+  if (id.includes("/")) throw new HttpsError("invalid-argument", "Mã thông báo không hợp lệ.");
+
+  const ref = db.doc(`thongBao/${id}`);
+  const tb = await ref.get();
+  if (!tb.exists) throw new HttpsError("not-found", "Không tìm thấy thông báo (có thể đã bị xóa).");
+
+  // Xóa các bản ghi "đã đọc" trước, rồi xóa thông báo
+  const daDoc = await ref.collection("daDoc").listDocuments();
+  for (let i = 0; i < daDoc.length; i += 400) {
+    const batch = db.batch();
+    daDoc.slice(i, i + 400).forEach((r) => batch.delete(r));
+    await batch.commit();
+  }
+  await ref.delete();
+
+  await ghiNhatKy(db, "xoaThongBao", request.auth.uid, id, { tieuDe: tb.data().tieuDe, doiTuong: tb.data().doiTuong });
+  return { ok: true };
+});
+
+// ===== Nhắc nộp bài kiểm điểm =====
+// Quản trị: nhắc được bất kỳ ai. Chi ủy: chỉ nhắc người trong chi bộ mình.
+// Không gửi cho người đã nộp, và không nhắc lại một người quá 1 lần trong 6 giờ.
+const CHO_NHAC_LAI = 6 * 60 * 60 * 1000;
+
+exports.nhacNop = onCall(OPT, async (request) => {
+  if (!request.auth) throw new HttpsError("unauthenticated", "Cần đăng nhập.");
+  const db = getFirestore();
+  const meSnap = await db.doc(`dangVien/${request.auth.uid}`).get();
+  const me = meSnap.exists ? meSnap.data() : null;
+  if (!me || !["admin", "chiuy"].includes(me.role)) {
+    throw new HttpsError("permission-denied", "Chỉ quản trị hoặc chi ủy mới được nhắc nộp bài.");
+  }
+
+  const d = request.data || {};
+  const kyId = text(d.kyId, 128, "mã kỳ", true);
+  if (kyId.includes("/")) throw new HttpsError("invalid-argument", "Mã kỳ không hợp lệ.");
+  const kySnap = await db.doc(`kyKiemDiem/${kyId}`).get();
+  if (!kySnap.exists) throw new HttpsError("not-found", "Không tìm thấy kỳ kiểm điểm.");
+  const ky = kySnap.data();
+  if (ky.trangThai !== "mo") throw new HttpsError("failed-precondition", "Kỳ này đã đóng, không cần nhắc nộp bài.");
+
+  // Xác định người cần nhắc
+  let ds;
+  if (d.uid !== undefined) {
+    const uid = layUid(d);
+    const t = await db.doc(`dangVien/${uid}`).get();
+    if (!t.exists) throw new HttpsError("not-found", "Không tìm thấy đảng viên.");
+    if (me.role === "chiuy" && (t.data().chiBo || "") !== (me.chiBo || "")) {
+      throw new HttpsError("permission-denied", "Chỉ nhắc được người trong chi bộ của mình.");
+    }
+    ds = [{ uid, ...t.data() }];
+  } else {
+    const ref = me.role === "admin" ? db.collection("dangVien") : db.collection("dangVien").where("chiBo", "==", me.chiBo || "");
+    ds = (await ref.get()).docs.map((x) => ({ uid: x.id, ...x.data() }));
+  }
+  ds = ds.filter((x) => x.uid !== request.auth.uid); // không tự nhắc mình
+
+  let daNop = 0, boQua = 0;
+  const can = [];
+  if (ds.length) {
+    const [kd, nhac] = await Promise.all([
+      db.getAll(...ds.map((x) => db.doc(`kiemDiem/${kyId}_${x.uid}`))),
+      db.getAll(...ds.map((x) => db.doc(`nhacNop/${kyId}_${x.uid}`))),
+    ]);
+    const bay = Date.now();
+    ds.forEach((x, i) => {
+      if (kd[i].exists && kd[i].data().trangThai === "daNop") { daNop++; return; }
+      const t = nhac[i].exists ? nhac[i].data().thoiGian : null;
+      if (t && bay - t.toMillis() < CHO_NHAC_LAI) { boQua++; return; }
+      can.push(x);
+    });
+  }
+
+  const han = ky.hanNop ? String(ky.hanNop).split("-").reverse().join("/") : "";
+  const quaHan = ky.hanNop && new Date(ky.hanNop + "T23:59:59+07:00") < new Date();
+  const noiDung = `Bạn chưa nộp bài kiểm điểm kỳ "${ky.ten}".`
+    + (han ? (quaHan ? ` Đã quá hạn nộp (${han}).` : ` Hạn nộp: ${han}.`) : "")
+    + " Vào mục Kiểm điểm để hoàn thành và nộp bài.";
+
+  for (let i = 0; i < can.length; i += 200) {
+    const batch = db.batch();
+    can.slice(i, i + 200).forEach((x) => {
+      batch.set(db.collection("thongBao").doc(), {
+        tieuDe: `Nhắc nộp bài kiểm điểm: ${ky.ten}`,
+        noiDung,
+        doiTuong: "uid:" + x.uid,
+        nguoiGui: me.hoTen,
+        ngayGui: FieldValue.serverTimestamp(),
+      });
+      batch.set(db.doc(`nhacNop/${kyId}_${x.uid}`), { thoiGian: FieldValue.serverTimestamp() });
+    });
+    await batch.commit();
+  }
+
+  if (can.length) await ghiNhatKy(db, "nhacNop", request.auth.uid, null, { ky: ky.ten, soNguoi: can.length });
+  return { daNhac: can.length, daNop, boQua };
+});

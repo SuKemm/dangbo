@@ -1,0 +1,88 @@
+/* ==========================================================
+   print.css — Bản in bài kiểm điểm (khổ A4, chữ Times New Roman)
+   Trên màn hình khung #inBai luôn ẩn; chỉ hiện khi in.
+   ========================================================== */
+
+#inBai {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 20mm 15mm 20mm 30mm;
+  }
+
+  /* Khi in chỉ giữ lại bản kiểm điểm, ẩn toàn bộ phần còn lại của trang */
+  body > *:not(#inBai) {
+    display: none !important;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+  }
+
+  #inBai {
+    display: block;
+    background: #fff;
+    color: #000;
+    font-family: "Times New Roman", Times, serif;
+    font-size: 14pt;
+    line-height: 1.45;
+  }
+
+  .ib-head,
+  .ib-sign {
+    display: flex;
+    justify-content: space-between;
+    gap: 12pt;
+  }
+
+  .ib-col {
+    width: 48%;
+    text-align: center;
+  }
+
+  .ib-b { font-weight: 700; }
+  .ib-i { font-style: italic; }
+
+  .ib-title {
+    margin-top: 22pt;
+    font-size: 17pt;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .ib-sub {
+    margin-bottom: 14pt;
+    text-align: center;
+  }
+
+  .ib-info {
+    margin-bottom: 10pt;
+  }
+
+  .ib-sec {
+    margin-top: 10pt;
+  }
+
+  .ib-h {
+    font-weight: 700;
+  }
+
+  .ib-p {
+    white-space: pre-wrap;
+    text-align: justify;
+    overflow-wrap: anywhere;
+  }
+
+  .ib-sign {
+    margin-top: 26pt;
+    page-break-inside: avoid;
+  }
+
+  .ib-gap {
+    height: 70pt;
+  }
+}

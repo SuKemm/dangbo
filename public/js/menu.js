@@ -9,6 +9,7 @@ const MAC_DINH = "thong-tin";
 const TRANG = {
   "thong-tin": null,
   "thong-bao": null,
+  "hinh-anh": null,
   "ky": null,
   "duyet": ["admin", "chiuy"],
   "danh-sach": ["admin"],
@@ -16,6 +17,7 @@ const TRANG = {
   "excel": ["admin"],
   "gui-thong-bao": ["admin"],
   "tao-ky": ["admin"],
+  "nhat-ky": ["admin"],
 };
 
 let vai = null; // quyền của người đang đăng nhập

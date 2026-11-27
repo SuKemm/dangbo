@@ -10,9 +10,10 @@
 <link rel="stylesheet" href="css/nav.css?v=5">
 <link rel="stylesheet" href="css/forms.css?v=4">
 <link rel="stylesheet" href="css/buttons.css?v=4">
-<link rel="stylesheet" href="css/tables.css?v=4">
+<link rel="stylesheet" href="css/tables.css?v=7">
 <link rel="stylesheet" href="css/components.css?v=4">
 <link rel="stylesheet" href="css/gallery.css?v=6">
+<link rel="stylesheet" href="css/print.css?v=7">
 </head>
 <body>
 
@@ -78,6 +79,7 @@
           <ul class="nav-panel">
             <li><a href="#gui-thong-bao" data-trang-link="gui-thong-bao">Gửi thông báo</a></li>
             <li><a href="#tao-ky" data-trang-link="tao-ky">Tạo kỳ kiểm điểm</a></li>
+            <li><a href="#nhat-ky" data-trang-link="nhat-ky">Nhật ký hoạt động</a></li>
           </ul>
         </li>
         <li class="nav-item nav-right nav-user">
@@ -120,7 +122,7 @@
         <label for="fHan">Hạn chế, khuyết điểm</label><textarea id="fHan"></textarea>
         <label for="fPh">Phương hướng khắc phục</label><textarea id="fPh"></textarea>
         <div id="kdRes" class="hidden"><label>Kết quả của chi bộ</label><div id="kdResTxt" class="txt"></div></div>
-        <button id="bLuu" class="ghost">Lưu nháp</button> <button id="bNop">Nộp bài</button>
+        <button id="bLuu" class="ghost">Lưu nháp</button> <button id="bNop">Nộp bài</button> <button id="bInKd" class="ghost">In bài</button>
         <div id="kdMsg" class="msg"></div>
       </div>
     </div>
@@ -129,6 +131,10 @@
       <h2>Duyệt kiểm điểm</h2>
       <label for="dKy">Chọn kỳ</label><select id="dKy"></select>
       <p id="dSum" class="sub" style="margin-top:10px"></p>
+      <label for="dLoc">Hiển thị</label>
+      <select id="dLoc"><option value="all">Tất cả</option><option value="chua">Chưa nộp</option><option value="cho">Chờ nhận xét</option><option value="xong">Đã xếp loại</option></select>
+      <button id="bNhacAll" class="ghost small hidden" style="margin:12px 0 0">Nhắc người chưa nộp</button>
+      <div id="dNhacMsg" class="msg"></div>
       <div class="tw"><table><thead><tr><th>Họ tên</th><th>Chi bộ</th><th>Trạng thái</th><th></th></tr></thead><tbody id="dRows"></tbody></table></div>
       <button id="bXuat" class="ghost small" style="margin-top:12px">Xuất Excel</button>
       <div id="dDetail" class="hidden">
@@ -136,7 +142,7 @@
         <div id="dTxt" class="txt"></div>
         <label for="dNx">Nhận xét của chi bộ</label><textarea id="dNx"></textarea>
         <label for="dXep">Xếp loại</label><select id="dXep"></select>
-        <button id="bDuyet">Lưu nhận xét</button> <button id="bTra" class="ghost hidden">Trả lại để sửa</button>
+        <button id="bDuyet">Lưu nhận xét</button> <button id="bTra" class="ghost hidden">Trả lại để sửa</button> <button id="bInDt" class="ghost">In bài</button>
         <div id="dMsg" class="msg"></div>
       </div>
     </div>
@@ -183,6 +189,14 @@
         <button id="bImport" class="hidden">Bắt đầu nhập</button>
         <div id="xMsg" class="msg"></div>
       </div>
+      <div class="box" data-trang="nhat-ky">
+        <h2>Nhật ký hoạt động</h2>
+        <p class="sub">200 thao tác gần nhất của quản trị và chi ủy.</p>
+        <label for="nkLoc">Lọc theo hành động</label><select id="nkLoc"></select>
+        <div class="tw" style="margin-top:12px"><table class="nk"><thead><tr><th>Thời gian</th><th>Hành động</th><th>Người thực hiện</th><th>Chi tiết</th></tr></thead><tbody id="nkRows"></tbody></table></div>
+        <button id="bNk" class="ghost small" style="margin-top:12px">Làm mới</button>
+        <div id="nkMsg" class="msg"></div>
+      </div>
       <div id="eBox" class="box hidden" data-trang="danh-sach">
         <h2>Sửa thông tin đảng viên</h2>
         <div class="grid">
@@ -206,6 +220,9 @@
   </main>
 </div>
 
+<!-- Bản in bài kiểm điểm (chỉ hiện khi in) -->
+<div id="inBai"></div>
+
 <!-- Xem ảnh lớn -->
 <div id="lb" class="lb hidden" role="dialog" aria-modal="true" aria-label="Xem ảnh">
   <button class="lb-btn lb-close" id="lbClose" type="button" aria-label="Đóng">&times;</button>
@@ -215,7 +232,7 @@
   <div class="lb-cap" id="lbCap"></div>
 </div>
 
-<script type="module" src="js/app.js?v=6"></script>
+<script type="module" src="js/app.js?v=7"></script>
 <script type="module" src="js/gallery.js?v=6"></script>
 </body>
 </html>
