@@ -136,10 +136,10 @@ function renderList(){
     && (cb === "" || (cb === "__none" ? !x.chiBo : x.chiBo === cb)) && (!vai || x.role === vai));
   $("count").textContent = ds.length === allMembers.length ? allMembers.length : ds.length + "/" + allMembers.length;
   const tb = $("rows"); tb.innerHTML = "";
-  if (!ds.length) { const tr = document.createElement("tr"), td = document.createElement("td"); td.colSpan = 7; td.textContent = "Không có ai phù hợp."; tr.appendChild(td); tb.appendChild(tr); }
+  if (!ds.length) { const tr = document.createElement("tr"), td = document.createElement("td"); td.colSpan = 8; td.textContent = "Không có ai phù hợp."; tr.appendChild(td); tb.appendChild(tr); }
   ds.forEach(x => {
     const tr = document.createElement("tr");
-    [x.hoTen, x.cccd, x.chiBo || "—", x.chucVu || "—", ROLE[x.role] || x.role, x.batBuocDoiMk ? "Chưa đổi mật khẩu" : "Đã kích hoạt"].forEach(t => {
+    [x.hoTen, x.cccd, x.chiBo || "—", x.chucVu || "—", ROLE[x.role] || x.role, x.email || "Chưa có", x.batBuocDoiMk ? "Chưa đổi mật khẩu" : "Đã kích hoạt"].forEach(t => {
       const td = document.createElement("td"); td.textContent = t; tr.appendChild(td);
     });
     const tdb = document.createElement("td"), b = document.createElement("button");
@@ -154,7 +154,8 @@ function renderList(){
 $("rTim").oninput = renderList; $("rChiBo").onchange = renderList; $("rVai").onchange = renderList;
 
 async function resetPw(x, b){
-  if (!confirm("Đặt lại mật khẩu cho " + x.hoTen + "? Mật khẩu cũ sẽ không dùng được nữa.")) return;
+  const dich = x.email ? "Mật khẩu mới sẽ được gửi qua email " + x.email + "." : "Người này chưa có email nên mật khẩu mới sẽ hiện trên màn hình để bạn gửi tay.";
+  if (!confirm("Đặt lại mật khẩu cho " + x.hoTen + "? Mật khẩu cũ sẽ không dùng được nữa.\n" + dich)) return;
   b.disabled = true; say($("rMsg"), "Đang đặt lại...", true);
   try {
     const r = await httpsCallable(fns, "datLaiMatKhau")({ uid: x.uid });

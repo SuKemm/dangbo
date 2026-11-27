@@ -17,6 +17,8 @@ const MAIL_PASS = defineSecret("MAIL_PASS");
 const WEB_URL = "https://dang-bo-kiem-diem.web.app";
 const OPT_MAIL = { ...OPT, secrets: [MAIL_USER, MAIL_PASS] }; // hàm nào gửi thư thì dùng OPT_MAIL
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const mailUser = () => MAIL_USER.value().trim();
+const mailPass = () => MAIL_PASS.value().replace(/\s+/g, ""); // mật khẩu ứng dụng không có khoảng trắng
 const emailThat = (e) => typeof e === "string" && EMAIL_RE.test(e) && !e.endsWith("@tragiang.local");
 const ROLES = ["admin", "chiuy", "dangvien"];
 const CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
@@ -59,10 +61,10 @@ async function guiMatKhau(den, hoTen, cccd, matKhau, datLai) {
     const nodemailer = require("nodemailer");
     const mail = nodemailer.createTransport({
       service: "gmail",
-      auth: { user: MAIL_USER.value(), pass: MAIL_PASS.value() },
+      auth: { user: mailUser(), pass: mailPass() },
     });
     await mail.sendMail({
-      from: '"Kiểm điểm đảng viên" <' + MAIL_USER.value() + ">",
+      from: '"Kiểm điểm đảng viên" <' + mailUser() + ">",
       to: den,
       subject: datLai ? "Mật khẩu mới để đăng nhập hệ thống kiểm điểm" : "Tài khoản đăng nhập hệ thống kiểm điểm",
       text:
@@ -386,7 +388,7 @@ exports.nhacHanTuDong = onSchedule(
     const nodemailer = require("nodemailer");
     const mail = nodemailer.createTransport({
       service: "gmail",
-      auth: { user: MAIL_USER.value(), pass: MAIL_PASS.value() },
+      auth: { user: mailUser(), pass: mailPass() },
     });
 
     // Chỉ gửi cho người đã khai email thật
@@ -409,7 +411,7 @@ exports.nhacHanTuDong = onSchedule(
         const thoiHan = k.con === 0 ? "hết hạn nộp vào hôm nay (" + han + ")" : "còn " + k.con + " ngày nữa là hết hạn nộp (" + han + ")";
         try {
           await mail.sendMail({
-            from: '"Kiểm điểm đảng viên" <' + MAIL_USER.value() + ">",
+            from: '"Kiểm điểm đảng viên" <' + mailUser() + ">",
             to: x.email,
             subject: "Nhắc nộp bản kiểm điểm: " + k.ten,
             text:
