@@ -4,11 +4,15 @@ const { getAuth } = require("firebase-admin/auth");
 const { getFirestore, FieldValue } = require("firebase-admin/firestore");
 const { randomInt } = require("crypto");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
+const { onDocumentCreated, onDocumentUpdated } = require("firebase-functions/v2/firestore");
 const { defineSecret } = require("firebase-functions/params");
 
 initializeApp();
 
-const OPT = { region: "asia-southeast1", maxInstances: 5 };
+// App Check: chỉ cho phép gọi hàm từ đúng trang web của mình.
+// Để false cho đến khi trang web đã gửi được mã App Check (xem hướng dẫn); sau đó đổi thành true rồi deploy lại.
+const ENFORCE_APP_CHECK = false;
+const OPT = { region: "asia-southeast1", maxInstances: 5, enforceAppCheck: ENFORCE_APP_CHECK };
 
 // Tài khoản Gmail dùng để gửi thư. Cấu hình bằng: firebase functions:secrets:set MAIL_USER  và  MAIL_PASS
 // (MAIL_PASS là "Mật khẩu ứng dụng" 16 ký tự của Gmail, không phải mật khẩu đăng nhập Gmail)
@@ -20,7 +24,7 @@ const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const mailUser = () => MAIL_USER.value().trim();
 const mailPass = () => MAIL_PASS.value().replace(/\s+/g, ""); // mật khẩu ứng dụng không có khoảng trắng
 const emailThat = (e) => typeof e === "string" && EMAIL_RE.test(e) && !e.endsWith("@tragiang.local");
-const ROLES = ["admin", "chiuy", "dangvien"];
+const ROLES = ["admin", "bithu", "chiuy", "dangvien"];
 const CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
 const genPass = (n = 10) => Array.from({ length: n }, () => CHARS[randomInt(CHARS.length)]).join("");
 const toEmail = (cccd) => cccd + "@tragiang.local";
@@ -36,6 +40,29 @@ async function canQuanTri(request) {
     throw new HttpsError("permission-denied", "Chỉ quản trị mới được thực hiện thao tác này.");
   }
   return db;
+}
+
+// Quản trị hoặc bí thư chi bộ. Trả về db, hồ sơ người gọi và cờ laAdmin.
+async function canQuanLy(request) {
+  if (!request.auth) throw new HttpsError("unauthenticated", "Cần đăng nhập.");
+  const db = getFirestore();
+  const s = await db.doc(`dangVien/${request.auth.uid}`).get();
+  const me = s.exists ? s.data() : null;
+  if (!me || !["admin", "bithu"].includes(me.role)) {
+    throw new HttpsError("permission-denied", "Chỉ quản trị hoặc bí thư chi bộ mới được thực hiện thao tác này.");
+  }
+  if (me.role === "bithu" && !me.chiBo) {
+    throw new HttpsError("permission-denied", "Tài khoản bí thư chưa được gán chi bộ.");
+  }
+  return { db, me, laAdmin: me.role === "admin" };
+}
+
+// Bí thư chỉ được thao tác với đảng viên và chi ủy thuộc chi bộ của mình (quản trị thì không bị giới hạn)
+function kiemTraPhamViBiThu(laAdmin, me, dich) {
+  if (laAdmin) return;
+  if ((dich.chiBo || "") !== (me.chiBo || "") || !["dangvien", "chiuy"].includes(dich.role)) {
+    throw new HttpsError("permission-denied", "Bí thư chỉ được thao tác với đảng viên và chi ủy trong chi bộ của mình.");
+  }
 }
 
 function text(v, max, ten, batBuoc = false) {
@@ -109,10 +136,11 @@ async function demQuanTri(db) {
 
 // ===== Đặt lại mật khẩu =====
 exports.datLaiMatKhau = onCall(OPT_MAIL, async (request) => {
-  const db = await canQuanTri(request);
+  const { db, me, laAdmin } = await canQuanLy(request);
   const uid = layUid(request.data);
   const target = await db.doc(`dangVien/${uid}`).get();
   if (!target.exists) throw new HttpsError("not-found", "Không tìm thấy đảng viên.");
+  kiemTraPhamViBiThu(laAdmin, me, target.data());
 
   const pw = genPass();
   // Đặt cờ bắt buộc đổi mật khẩu TRƯỚC, để nếu bước sau lỗi thì không có mật khẩu tạm nào thoát khỏi diện phải đổi
@@ -132,16 +160,23 @@ exports.datLaiMatKhau = onCall(OPT_MAIL, async (request) => {
 
 // ===== Tạo đảng viên (tài khoản đăng nhập + hồ sơ trong một bước) =====
 exports.taoDangVien = onCall(OPT_MAIL, async (request) => {
-  const db = await canQuanTri(request);
+  const { db, me, laAdmin } = await canQuanLy(request);
   const d = request.data || {};
 
   const hoTen = text(d.hoTen, 100, "họ tên", true);
-  const chiBo = text(d.chiBo, 100, "chi bộ");
+  const chiBoGui = text(d.chiBo, 100, "chi bộ");
+  if (!laAdmin && chiBoGui && chiBoGui !== me.chiBo) {
+    throw new HttpsError("permission-denied", "Bí thư chỉ được thêm đảng viên vào chi bộ của mình.");
+  }
+  const chiBo = laAdmin ? chiBoGui : me.chiBo; // bí thư luôn tạo trong chi bộ của mình
   const chucVu = text(d.chucVu, 100, "chức vụ");
   const cccd = typeof d.cccd === "string" ? d.cccd.trim() : "";
   if (!/^\d{12}$/.test(cccd)) throw new HttpsError("invalid-argument", "Số CCCD phải gồm 12 chữ số.");
   const role = d.role || "dangvien";
   if (!ROLES.includes(role)) throw new HttpsError("invalid-argument", "Quyền không hợp lệ.");
+  if (!laAdmin && !["dangvien", "chiuy"].includes(role)) {
+    throw new HttpsError("permission-denied", "Bí thư chỉ được tạo tài khoản đảng viên hoặc chi ủy.");
+  }
   const emailLienHe = layEmail(d.email);
 
   let pw = typeof d.matKhau === "string" ? d.matKhau : "";
@@ -189,7 +224,7 @@ exports.taoDangVien = onCall(OPT_MAIL, async (request) => {
 
 // ===== Sửa đảng viên (không đổi CCCD vì CCCD là tên đăng nhập) =====
 exports.suaDangVien = onCall(OPT, async (request) => {
-  const db = await canQuanTri(request);
+  const { db, me, laAdmin } = await canQuanLy(request);
   const uid = layUid(request.data);
   const d = request.data;
 
@@ -205,6 +240,12 @@ exports.suaDangVien = onCall(OPT, async (request) => {
   const cu = await ref.get();
   if (!cu.exists) throw new HttpsError("not-found", "Không tìm thấy đảng viên.");
   const truoc = cu.data();
+
+  if (!laAdmin) {
+    kiemTraPhamViBiThu(laAdmin, me, truoc);
+    if (!["dangvien", "chiuy"].includes(role)) throw new HttpsError("permission-denied", "Bí thư chỉ được đặt quyền đảng viên hoặc chi ủy.");
+    if (chiBo !== (truoc.chiBo || "")) throw new HttpsError("permission-denied", "Bí thư không được đổi chi bộ của đảng viên.");
+  }
 
   if (truoc.role === "admin" && role !== "admin") {
     if (uid === request.auth.uid) throw new HttpsError("failed-precondition", "Không thể tự hạ quyền của chính mình.");
@@ -292,8 +333,8 @@ exports.nhacNop = onCall(OPT, async (request) => {
   const db = getFirestore();
   const meSnap = await db.doc(`dangVien/${request.auth.uid}`).get();
   const me = meSnap.exists ? meSnap.data() : null;
-  if (!me || !["admin", "chiuy"].includes(me.role)) {
-    throw new HttpsError("permission-denied", "Chỉ quản trị hoặc chi ủy mới được nhắc nộp bài.");
+  if (!me || !["admin", "bithu", "chiuy"].includes(me.role)) {
+    throw new HttpsError("permission-denied", "Chỉ quản trị, bí thư hoặc chi ủy mới được nhắc nộp bài.");
   }
 
   const d = request.data || {};
@@ -310,7 +351,7 @@ exports.nhacNop = onCall(OPT, async (request) => {
     const uid = layUid(d);
     const t = await db.doc(`dangVien/${uid}`).get();
     if (!t.exists) throw new HttpsError("not-found", "Không tìm thấy đảng viên.");
-    if (me.role === "chiuy" && (t.data().chiBo || "") !== (me.chiBo || "")) {
+    if (me.role !== "admin" && (t.data().chiBo || "") !== (me.chiBo || "")) {
       throw new HttpsError("permission-denied", "Chỉ nhắc được người trong chi bộ của mình.");
     }
     ds = [{ uid, ...t.data() }];
@@ -427,6 +468,136 @@ exports.nhacHanTuDong = onSchedule(
         }
       }
       await ghiNhatKy(db, "nhacHanEmail", "he-thong", null, { ky: k.ten, daGui: gui, loi });
+    }
+  }
+);
+
+// ===== Gửi email khi quản trị đăng thông báo mới (chỉ khi tích "Gửi kèm email" lúc đăng) =====
+// Gửi bằng BCC theo nhóm 50 người để người nhận không thấy địa chỉ của nhau; chỉ gửi cho người đã có email thật.
+exports.guiMailThongBao = onDocumentCreated(
+  {
+    document: "thongBao/{id}",
+    region: "asia-southeast1", // phải cùng vị trí với Firestore
+    secrets: [MAIL_USER, MAIL_PASS],
+    timeoutSeconds: 300,
+  },
+  async (event) => {
+    const t = event.data && event.data.data();
+    if (!t || t.guiMail !== true) return;
+    const doiTuong = String(t.doiTuong || "");
+    if (!doiTuong || doiTuong.startsWith("uid:")) return; // nhắc riêng từng người không gửi mail ở đây
+
+    const db = getFirestore();
+    try {
+      // Firestore có thể gọi hàm lại cho cùng một sự kiện; dấu này đảm bảo mỗi thông báo chỉ gửi mail một lần
+      await db.doc(`daGuiMailTb/${event.params.id}`).create({ ngay: FieldValue.serverTimestamp() });
+    } catch (e) {
+      return;
+    }
+
+    const tieuDe = String(t.tieuDe || "").replace(/[\r\n]+/g, " ").slice(0, 120);
+    try {
+      const q = doiTuong === "tatca" ? db.collection("dangVien") : db.collection("dangVien").where("chiBo", "==", doiTuong);
+      const tatCa = [...new Set((await q.get()).docs.map((d) => String(d.data().email || "").trim().toLowerCase()).filter(emailThat))];
+      const ds = tatCa.slice(0, TOI_DA_MAIL);
+      if (!ds.length) {
+        await ghiNhatKy(db, "guiMailThongBao", "he-thong", null, { tieuDe, doiTuong, daGui: 0, loi: 0, biCat: 0 });
+        return;
+      }
+
+      const nodemailer = require("nodemailer");
+      const mail = nodemailer.createTransport({ service: "gmail", auth: { user: mailUser(), pass: mailPass() } });
+      const text =
+        "Có thông báo mới từ " + (String(t.nguoiGui || "").slice(0, 80) || "quản trị") + ":\n\n" +
+        tieuDe + "\n\n" + String(t.noiDung || "").slice(0, 3000) + "\n\n" +
+        "Xem trên hệ thống: " + WEB_URL + "\n\n" +
+        "Đây là thư tự động, vui lòng không trả lời.\n";
+
+      let gui = 0, loi = 0;
+      for (let i = 0; i < ds.length; i += 50) {
+        const nhom = ds.slice(i, i + 50);
+        try {
+          await mail.sendMail({ from: '"Kiểm điểm đảng viên" <' + mailUser() + ">", to: mailUser(), bcc: nhom, subject: "Thông báo: " + tieuDe, text });
+          gui += nhom.length;
+        } catch (e) {
+          loi += nhom.length;
+          console.error("Gửi mail thông báo lỗi: " + (e.code || e.message)); // không ghi địa chỉ email vào log
+        }
+      }
+      await ghiNhatKy(db, "guiMailThongBao", "he-thong", null, { tieuDe, doiTuong, daGui: gui, loi, biCat: tatCa.length - ds.length });
+    } catch (e) {
+      console.error("guiMailThongBao lỗi: " + (e.code || e.message));
+    }
+  }
+);
+
+// ===== Gửi email cho đảng viên khi bài kiểm điểm được xếp loại / nhận xét, hoặc bị trả lại để sửa =====
+exports.guiMailKetQua = onDocumentUpdated(
+  {
+    document: "kiemDiem/{id}",
+    region: "asia-southeast1", // phải cùng vị trí với Firestore
+    secrets: [MAIL_USER, MAIL_PASS],
+    timeoutSeconds: 120,
+  },
+  async (event) => {
+    const truoc = event.data && event.data.before.data();
+    const sau = event.data && event.data.after.data();
+    if (!truoc || !sau || !sau.uid) return;
+
+    let loai = null;
+    if (sau.xepLoai && sau.xepLoai !== truoc.xepLoai) loai = "xepLoai";
+    else if (truoc.trangThai === "daNop" && sau.trangThai === "nhap") loai = "traLai";
+    if (!loai) return;
+
+    const db = getFirestore();
+    try {
+      // Firestore có thể gọi hàm lại cho cùng một sự kiện; dấu này đảm bảo mỗi sự kiện chỉ gửi mail một lần
+      await db.doc(`daGuiMailSuKien/${event.id}`).create({ ngay: FieldValue.serverTimestamp() });
+    } catch (e) {
+      return;
+    }
+
+    try {
+      const [dv, ky] = await Promise.all([db.doc(`dangVien/${sau.uid}`).get(), db.doc(`kyKiemDiem/${sau.kyId}`).get()]);
+      const email = dv.exists ? String(dv.data().email || "").trim().toLowerCase() : "";
+      if (!emailThat(email)) return; // chưa có email thì thôi, người đó vẫn xem được trên web
+      const tenKy = ky.exists ? String(ky.data().ten || "") : "";
+      const han = ky.exists && ky.data().hanNop ? String(ky.data().hanNop).split("-").reverse().join("/") : "";
+      const hoTen = dv.data().hoTen || "đồng chí";
+
+      let tieuDe, noiDung;
+      if (loai === "xepLoai") {
+        tieuDe = "Bản kiểm điểm đã được xếp loại: " + tenKy;
+        noiDung =
+          "Bản kiểm điểm kỳ \"" + tenKy + "\" của bạn đã được xếp loại: " + sau.xepLoai + ".\n" +
+          (sau.nhanXet ? "\nNhận xét: " + String(sau.nhanXet).slice(0, 2000) + "\n" : "") +
+          (sau.nguoiNhanXet ? "\nNgười nhận xét: " + String(sau.nguoiNhanXet).slice(0, 80) + "\n" : "");
+      } else {
+        tieuDe = "Bản kiểm điểm được trả lại để sửa: " + tenKy;
+        noiDung =
+          "Bản kiểm điểm kỳ \"" + tenKy + "\" của bạn đã được trả lại để chỉnh sửa." +
+          (han ? " Hạn nộp: " + han + "." : "") +
+          "\nVui lòng đăng nhập, sửa và nộp lại.\n";
+      }
+
+      const nodemailer = require("nodemailer");
+      const mail = nodemailer.createTransport({ service: "gmail", auth: { user: mailUser(), pass: mailPass() } });
+      let daGui = 0, loi = 0;
+      try {
+        await mail.sendMail({
+          from: '"Kiểm điểm đảng viên" <' + mailUser() + ">",
+          to: email,
+          subject: tieuDe.replace(/[\r\n]+/g, " ").slice(0, 150),
+          text: "Chào " + hoTen + ",\n\n" + noiDung + "\nXem chi tiết: " + WEB_URL + "\n\nĐây là thư tự động, vui lòng không trả lời.\n",
+        });
+        daGui = 1;
+      } catch (e) {
+        loi = 1;
+        console.error("Gửi mail kết quả lỗi: " + (e.code || e.message)); // không ghi địa chỉ email vào log
+      }
+      await ghiNhatKy(db, "guiMailKetQua", "he-thong", sau.uid, { ky: tenKy, loai, daGui, loi });
+    } catch (e) {
+      console.error("guiMailKetQua lỗi: " + (e.code || e.message));
     }
   }
 );

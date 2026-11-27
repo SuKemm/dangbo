@@ -11,12 +11,15 @@ service cloud.firestore {
       return dangNhap() && exists(/databases/$(database)/documents/dangVien/$(request.auth.uid));
     }
     function laAdmin() { return dangNhap() && hoSo().role == 'admin'; }
+    function laBiThu() { return dangNhap() && hoSo().role == 'bithu'; }
+    // Chi ủy và bí thư chi bộ cùng được xem/xét duyệt trong chi bộ của mình
+    function laChiUy() { return dangNhap() && (hoSo().role == 'chiuy' || hoSo().role == 'bithu'); }
 
     match /dangVien/{uid} {
       allow read: if dangNhap() && (
         request.auth.uid == uid ||
         laAdmin() ||
-        (hoSo().role == 'chiuy' && hoSo().chiBo == resource.data.chiBo)
+        (laChiUy() && hoSo().chiBo == resource.data.chiBo)
       );
       // Tạo, sửa, xóa hồ sơ đều do Cloud Functions (taoDangVien, suaDangVien, xoaDangVien) thực hiện.
       // Phía trình duyệt, mỗi người chỉ được tự: (1) tắt cờ "bắt buộc đổi mật khẩu",
@@ -42,7 +45,7 @@ service cloud.firestore {
       allow read: if dangNhap() && (
         resource.data.uid == request.auth.uid ||
         laAdmin() ||
-        (hoSo().role == 'chiuy' && hoSo().chiBo == resource.data.chiBo)
+        (laChiUy() && hoSo().chiBo == resource.data.chiBo)
       );
 
       allow create: if dangNhap()
@@ -62,7 +65,7 @@ service cloud.firestore {
             && request.resource.data.trangThai in ['nhap','daNop']
             && get(/databases/$(database)/documents/kyKiemDiem/$(resource.data.kyId)).data.trangThai == 'mo')
         // Chi ủy chỉ nhận xét và xếp loại bài đã nộp trong chi bộ mình
-        || (dangNhap() && hoSo().role == 'chiuy'
+        || (laChiUy()
             && hoSo().chiBo == resource.data.chiBo
             && resource.data.trangThai == 'daNop'
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nhanXet','xepLoai','nguoiNhanXet','ngayNhanXet']));
@@ -79,8 +82,10 @@ service cloud.firestore {
         resource.data.doiTuong == hoSo().chiBo ||
         resource.data.doiTuong == 'uid:' + request.auth.uid   // nhắc riêng từng người
       );
-      allow create: if laAdmin()
-        && request.resource.data.keys().hasOnly(['tieuDe','noiDung','doiTuong','nguoiGui','ngayGui']);
+      // Quản trị gửi tới ai cũng được; bí thư chỉ gửi được tới chi bộ của mình
+      allow create: if (laAdmin() || (laBiThu() && hoSo().chiBo != '' && request.resource.data.doiTuong == hoSo().chiBo))
+        && request.resource.data.keys().hasOnly(['tieuDe','noiDung','doiTuong','nguoiGui','ngayGui','guiMail'])
+        && (!('guiMail' in request.resource.data) || request.resource.data.guiMail is bool);
       allow update, delete: if false;   // xóa thông báo do Cloud Function xoaThongBao thực hiện
 
       // Ghi nhận ai đã đọc
@@ -95,12 +100,12 @@ service cloud.firestore {
       }
     }
 
-    // Nhật ký hoạt động: chỉ quản trị đọc. Quản trị (mọi hành động) và chi ủy (chỉ "nhanXet")
+    // Nhật ký hoạt động: chỉ quản trị đọc. Quản trị (mọi hành động), chi ủy/bí thư ("nhanXet") và bí thư ("guiThongBao")
     // được ghi, nhưng người thực hiện phải đúng là mình và thời gian do máy chủ đặt.
     match /nhatKy/{id} {
       allow read: if laAdmin();
       allow create: if dangNhap()
-        && (laAdmin() || (hoSo().role == 'chiuy' && request.resource.data.hanhDong == 'nhanXet'))
+        && (laAdmin() || (laChiUy() && request.resource.data.hanhDong == 'nhanXet') || (laBiThu() && request.resource.data.hanhDong == 'guiThongBao'))
         && request.resource.data.keys().hasOnly(['hanhDong','nguoiThucHien','doiTuong','chiTiet','thoiGian'])
         && request.resource.data.nguoiThucHien == request.auth.uid
         && request.resource.data.thoiGian == request.time;

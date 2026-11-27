@@ -2,6 +2,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, updatePassword } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs, query, where, serverTimestamp, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-functions.js";
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js";
 import { capNhatQuyen } from "./menu.js?v=8";
 import { inBaiKiemDiem } from "./print.js?v=7";
 import { boDau } from "./util.js?v=8";
@@ -17,6 +18,14 @@ const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
+
+// App Check: dán khóa trang web (site key) reCAPTCHA Enterprise tạo ở Google Cloud (mục Fraud Defense) vào đây.
+// Để trống thì chưa bật, trang web chạy như cũ.
+const APPCHECK_SITE_KEY = "";
+if (APPCHECK_SITE_KEY) {
+  try { initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(APPCHECK_SITE_KEY), isTokenAutoRefreshEnabled: true }); }
+  catch (e) { console.warn("Không bật được App Check", e); }
+}
 const auth = getAuth(app);
 const db = getFirestore(app);
 const fns = getFunctions(app, "asia-southeast1");
@@ -30,7 +39,20 @@ async function ghiNk(hanhDong, doiTuong, chiTiet){
     await setDoc(doc(collection(db, "nhatKy")), { hanhDong, nguoiThucHien: auth.currentUser.uid, doiTuong: doiTuong || null, chiTiet: chiTiet || null, thoiGian: serverTimestamp() });
   } catch(e){ /* bỏ qua */ }
 }
-const ROLE = { admin: "Quản trị", chiuy: "Chi ủy", dangvien: "Đảng viên" };
+const ROLE = { admin: "Quản trị", bithu: "Bí thư chi bộ", chiuy: "Chi ủy", dangvien: "Đảng viên" };
+const laQuanLy = () => !!me && (me.role === "admin" || me.role === "bithu"); // quản trị, hoặc bí thư (chỉ trong chi bộ của mình)
+
+// Ẩn/hiện mục menu và trang theo quyền (thuộc tính data-quyen trong index.html)
+function apQuyenMenu(){
+  document.querySelectorAll("[data-quyen]").forEach(e => e.classList.toggle("hidden", !e.dataset.quyen.split(",").includes(me.role)));
+}
+// Bí thư: chi bộ bị khóa theo chi bộ của mình và không chọn được quyền quản trị / bí thư
+function gioiHanBiThu(){
+  const bt = me.role === "bithu";
+  ["aChiBo", "eChiBo"].forEach(i => { $(i).readOnly = bt; });
+  if (bt) $("aChiBo").value = me.chiBo || "";
+  ["aRole", "eRole"].forEach(i => [...$(i).options].forEach(o => { const cam = bt && (o.value === "admin" || o.value === "bithu"); o.disabled = cam; o.hidden = cam; }));
+}
 let me = null, forced = false;
 
 function show(v){ ["vLogin","vPass","vApp"].forEach(x => $(x).classList.toggle("hidden", x !== v)); }
@@ -94,24 +116,26 @@ $("bPass").onclick = async () => {
 // Trang chính
 async function loadApp(){
   $("who").textContent = me.hoTen + " · " + ROLE[me.role];
-  capNhatQuyen(me.role);
+  capNhatQuyen(me.role === "bithu" ? "chiuy" : me.role); // menu.js chưa biết quyền "bithu" nên dùng khung của chi ủy rồi bổ sung bên dưới
+  apQuyenMenu(); gioiHanBiThu();
   const rows = [["Họ và tên", me.hoTen], ["Số CCCD", me.cccd], ["Chi bộ", me.chiBo || "—"], ["Chức vụ", me.chucVu || "—"], ["Quyền", ROLE[me.role]]];
   $("profile").innerHTML = rows.map(r => `<dt>${r[0]}</dt><dd></dd>`).join("");
   [...$("profile").querySelectorAll("dd")].forEach((d, i) => d.textContent = rows[i][1]);
   $("lhEmail").value = me.email || ""; $("lhSdt").value = me.sdt || ""; say($("lhMsg"), "");
-  $("adminBox").classList.toggle("hidden", me.role !== "admin");
+  $("adminBox").classList.toggle("hidden", !laQuanLy());
   show("vApp");
   $("duyetBox").classList.toggle("hidden", me.role === "dangvien");
   $("thongKeBox").classList.toggle("hidden", me.role === "dangvien");
   $("kdForm").classList.add("hidden"); $("dDetail").classList.add("hidden");
   loadTb();
   loadKy();
-  if (me.role === "admin") loadList();
+  if (laQuanLy()) loadList();
   vaoTrang();
 }
 
 async function loadList(){
-  const snap = await getDocs(collection(db, "dangVien"));
+  // Bí thư chỉ đọc được đảng viên trong chi bộ của mình (quy tắc bảo mật yêu cầu truy vấn có điều kiện này)
+  const snap = await getDocs(me.role === "admin" ? collection(db, "dangVien") : query(collection(db, "dangVien"), where("chiBo", "==", me.chiBo || "")));
   const list = snap.docs.map(d => ({ uid: d.id, ...d.data() })).sort((a, b) => (a.chiBo || "").localeCompare(b.chiBo || "") || a.hoTen.localeCompare(b.hoTen));
   $("count").textContent = list.length;
   existing = new Set(list.map(x => x.cccd));
@@ -147,7 +171,10 @@ function renderList(){
     const bs = el("button", "Sửa", "ghost small"), bx = el("button", "Xóa", "ghost small danger");
     bs.style.marginLeft = bx.style.marginLeft = "6px";
     bs.onclick = () => openEdit(x); bx.onclick = () => xoaDv(x, bx);
-    tdb.append(b, bs, bx); tr.appendChild(tdb);
+    const duocSua = me.role === "admin" || x.role === "dangvien" || x.role === "chiuy"; // bí thư chỉ sửa đảng viên và chi ủy
+    if (duocSua) tdb.append(b, bs);
+    if (me.role === "admin") tdb.append(bx); // chỉ quản trị được xóa tài khoản
+    tr.appendChild(tdb);
     tb.appendChild(tr);
   });
 }
@@ -183,6 +210,7 @@ $("bAdd").onclick = async () => {
     else say($("aMsg"), "Đã tạo tài khoản cho " + hoTen + ".\n" + (r.data.coEmail ? "Gửi email không thành công, hãy gửi tay.\n" : "") + "Số CCCD: " + cccd + "\nMật khẩu ban đầu: " + r.data.matKhau + "\nHãy gửi riêng cho họ, họ sẽ phải đổi mật khẩu khi đăng nhập lần đầu.", true);
     $("aMsg").style.whiteSpace = "pre-line";
     ["aName","aCccd","aChiBo","aChucVu","aEmail","aPass"].forEach(i => $(i).value = "");
+    if (me.role === "bithu") $("aChiBo").value = me.chiBo || "";
     loadList();
   } catch(e){ say($("aMsg"), fnErr(e)); }
   $("bAdd").disabled = false;
@@ -231,7 +259,8 @@ function genPass(){
 function roleOf(t){
   const s = norm(t);
   if (s.includes("quantri") || s === "admin") return "admin";
-  if (s.includes("chiuy") || s.includes("bithu")) return "chiuy";
+  if (s.includes("chiuy")) return "chiuy";   // cả nhãn cũ "Chi ủy / Bí thư chi bộ" vẫn hiểu là chi ủy
+  if (s.includes("bithu")) return "bithu";
   return "dangvien";
 }
 
@@ -524,7 +553,8 @@ function fillChiBo(){
   const s = $("tTo"), cur = s.value; s.textContent = "";
   const o0 = el("option", "Toàn đảng bộ"); o0.value = "tatca"; s.appendChild(o0);
   [...new Set(allMembers.map(m => m.chiBo).filter(Boolean))].sort().forEach(c => { const o = el("option", "Chỉ " + c); o.value = c; s.appendChild(o); });
-  if (cur) s.value = cur;
+  if (me && me.role === "bithu") { s.textContent = ""; const o = el("option", "Chi bộ " + (me.chiBo || "")); o.value = me.chiBo || ""; s.appendChild(o); } // bí thư chỉ gửi tới chi bộ của mình
+  else if (cur) s.value = cur;
 }
 
 $("bTb").onclick = async () => {
@@ -532,9 +562,10 @@ $("bTb").onclick = async () => {
   if (!tieuDe || !noiDung) return say($("tMsg"), "Hãy nhập tiêu đề và nội dung.");
   $("bTb").disabled = true;
   try {
-    await setDoc(doc(collection(db, "thongBao")), { tieuDe, noiDung, doiTuong, nguoiGui: me.hoTen, ngayGui: serverTimestamp() });
+    const guiMail = $("tMail").checked;
+    await setDoc(doc(collection(db, "thongBao")), { tieuDe, noiDung, doiTuong, nguoiGui: me.hoTen, ngayGui: serverTimestamp(), guiMail });
     ghiNk("guiThongBao", null, { tieuDe, doiTuong });
-    say($("tMsg"), "Đã gửi thông báo.", true); $("tTitle").value = ""; $("tBody").value = ""; loadTb();
+    say($("tMsg"), guiMail ? "Đã gửi thông báo. Email sẽ được gửi tới những người có email trong ít phút." : "Đã gửi thông báo.", true); $("tTitle").value = ""; $("tBody").value = ""; loadTb();
   } catch(e){ say($("tMsg"), errText(e)); }
   $("bTb").disabled = false;
 };
@@ -616,7 +647,7 @@ const NK = {
   datLaiMatKhau: "Đặt lại mật khẩu", taoDangVien: "Thêm đảng viên", suaDangVien: "Sửa thông tin đảng viên", xoaDangVien: "Xóa đảng viên",
   guiThongBao: "Gửi thông báo", xoaThongBao: "Xóa thông báo", nhacNop: "Nhắc nộp kiểm điểm",
   taoKy: "Tạo kỳ kiểm điểm", dongKy: "Đóng kỳ", moKy: "Mở lại kỳ", traLaiBai: "Trả bài để sửa", nhanXet: "Nhận xét, xếp loại",
-  nhacHanEmail: "Gửi email nhắc hạn (tự động)"
+  nhacHanEmail: "Gửi email nhắc hạn (tự động)", guiMailThongBao: "Gửi email thông báo (tự động)", guiMailKetQua: "Gửi email kết quả kiểm điểm (tự động)"
 };
 const NK_TRUONG = { hoTen: "Họ tên", chiBo: "Chi bộ", chucVu: "Chức vụ", role: "Quyền" };
 let nkAll = [];
@@ -652,6 +683,8 @@ function moTaNk(x){
     case "traLaiBai": return tenUid(x.doiTuong) + ", kỳ " + c.ky;
     case "nhanXet": return tenUid(x.doiTuong) + ", kỳ " + c.ky + ": " + g(c.xepLoai);
     case "datLaiMatKhau": return tenUid(x.doiTuong);
+    case "guiMailThongBao": return "\"" + c.tieuDe + "\": gửi " + c.daGui + " thư, lỗi " + c.loi + (c.biCat ? ", bỏ qua " + c.biCat + " (quá giới hạn ngày)" : "");
+    case "guiMailKetQua": return tenUid(x.doiTuong) + ", kỳ " + c.ky + ": " + (c.loai === "traLai" ? "báo trả bài" : "báo xếp loại") + (c.loi ? " (gửi lỗi)" : " (đã gửi)");
     case "nhacHanEmail": return "Kỳ " + c.ky + ": gửi " + c.daGui + " thư, lỗi " + c.loi;
     default: return "";
   }
