@@ -3,7 +3,7 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, updat
 import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs, query, where, serverTimestamp, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-functions.js";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js";
-import { capNhatQuyen } from "./menu.js?v=8";
+import { capNhatQuyen } from "./menu.js?v=9";
 import { inBaiKiemDiem } from "./print.js?v=7";
 import { boDau } from "./util.js?v=8";
 import { tongHop, veThongKe } from "./stats.js?v=8";
@@ -116,7 +116,7 @@ $("bPass").onclick = async () => {
 // Trang chính
 async function loadApp(){
   $("who").textContent = me.hoTen + " · " + ROLE[me.role];
-  capNhatQuyen(me.role === "bithu" ? "chiuy" : me.role); // menu.js chưa biết quyền "bithu" nên dùng khung của chi ủy rồi bổ sung bên dưới
+  capNhatQuyen(me.role); // menu.js đã biết cả quyền "bithu" (xem bảng TRANG trong menu.js)
   apQuyenMenu(); gioiHanBiThu();
   const rows = [["Họ và tên", me.hoTen], ["Số CCCD", me.cccd], ["Chi bộ", me.chiBo || "—"], ["Chức vụ", me.chucVu || "—"], ["Quyền", ROLE[me.role]]];
   $("profile").innerHTML = rows.map(r => `<dt>${r[0]}</dt><dd></dd>`).join("");

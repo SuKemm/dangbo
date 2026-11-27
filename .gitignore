@@ -67,3 +67,6 @@ node_modules/
 
 # dataconnect generated files
 .dataconnect
+
+# File nén sao lưu / bản gửi qua lại, không đưa lên GitHub
+*.zip
