@@ -103,6 +103,17 @@
       <dl id="profile"></dl>
     </div>
 
+    <div class="box" data-trang="thong-tin">
+      <h2>Thông tin liên hệ</h2>
+      <p class="sub">Dùng để nhận thư nhắc hạn nộp bài ngoài trang web. Không bắt buộc, bạn có thể để trống hoặc xóa bất cứ lúc nào.</p>
+      <div class="grid">
+        <div><label for="lhEmail">Email</label><input id="lhEmail" type="email" maxlength="100" autocomplete="email" placeholder="ten@gmail.com"></div>
+        <div><label for="lhSdt">Số điện thoại</label><input id="lhSdt" inputmode="tel" maxlength="15" autocomplete="tel" placeholder="0912345678"></div>
+      </div>
+      <button id="bLh">Lưu thông tin liên hệ</button>
+      <div id="lhMsg" class="msg"></div>
+    </div>
+
     <div class="box" data-trang="thong-bao">
       <h2>Thông báo <span id="tbCount" style="color:var(--red)"></span></h2>
       <div id="tbList"></div>
@@ -176,6 +187,7 @@
           <div><label for="aCccd">Số CCCD (12 số)</label><input id="aCccd" inputmode="numeric" maxlength="12"></div>
           <div><label for="aChiBo">Chi bộ</label><input id="aChiBo" placeholder="Ví dụ: Chi bộ 1"></div>
           <div><label for="aChucVu">Chức vụ</label><input id="aChucVu" placeholder="Ví dụ: Đảng viên, Bí thư"></div>
+          <div><label for="aEmail">Email (để gửi mật khẩu cho họ)</label><input id="aEmail" type="email" maxlength="100" autocomplete="off" placeholder="ten@gmail.com"></div>
           <div><label for="aRole">Quyền</label>
             <select id="aRole"><option value="dangvien">Đảng viên</option><option value="chiuy">Chi ủy / Bí thư chi bộ</option><option value="admin">Quản trị</option></select></div>
           <div><label for="aPass">Mật khẩu ban đầu (để trống để hệ thống tự tạo)</label><input id="aPass" type="text" autocomplete="off"></div>
@@ -225,6 +237,7 @@
           <div><label for="eCccd">Số CCCD (không sửa được)</label><input id="eCccd" disabled></div>
           <div><label for="eChiBo">Chi bộ</label><input id="eChiBo"></div>
           <div><label for="eChucVu">Chức vụ</label><input id="eChucVu"></div>
+          <div><label for="eEmail">Email</label><input id="eEmail" type="email" maxlength="100" autocomplete="off"></div>
           <div><label for="eRole">Quyền</label>
             <select id="eRole"><option value="dangvien">Đảng viên</option><option value="chiuy">Chi ủy / Bí thư chi bộ</option><option value="admin">Quản trị</option></select></div>
         </div>
@@ -258,7 +271,7 @@
   <div class="lb-cap" id="lbCap"></div>
 </div>
 
-<script type="module" src="js/app.js?v=8"></script>
+<script type="module" src="js/app.js?v=9"></script>
 <script type="module" src="js/gallery.js?v=6"></script>
 <script type="module" src="js/docs.js?v=8"></script>
 </body>

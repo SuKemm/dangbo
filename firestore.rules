@@ -1,0 +1,114 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function hoSo() {
+      return get(/databases/$(database)/documents/dangVien/$(request.auth.uid)).data;
+    }
+    function dangNhap() { return request.auth != null; }
+    // Có đăng nhập VÀ có hồ sơ trong dangVien (tài khoản lạ không có hồ sơ thì bị chặn)
+    function coHoSo() {
+      return dangNhap() && exists(/databases/$(database)/documents/dangVien/$(request.auth.uid));
+    }
+    function laAdmin() { return dangNhap() && hoSo().role == 'admin'; }
+
+    match /dangVien/{uid} {
+      allow read: if dangNhap() && (
+        request.auth.uid == uid ||
+        laAdmin() ||
+        (hoSo().role == 'chiuy' && hoSo().chiBo == resource.data.chiBo)
+      );
+      // Tạo, sửa, xóa hồ sơ đều do Cloud Functions (taoDangVien, suaDangVien, xoaDangVien) thực hiện.
+      // Phía trình duyệt, mỗi người chỉ được tự: (1) tắt cờ "bắt buộc đổi mật khẩu",
+      // (2) cập nhật email và số điện thoại liên hệ của chính mình.
+      allow create, delete: if false;
+      allow update: if dangNhap() && request.auth.uid == uid && (
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['batBuocDoiMk'])
+          && request.resource.data.batBuocDoiMk == false)
+        ||
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['email','sdt'])
+          && request.resource.data.email is string && request.resource.data.email.size() <= 100
+          && (request.resource.data.email == '' || request.resource.data.email.matches('^[^@ ]+@[^@ ]+[.][^@ ]+$'))
+          && request.resource.data.sdt is string && request.resource.data.sdt.size() <= 15)
+      );
+    }
+
+    match /kyKiemDiem/{id} {
+      allow read: if coHoSo();
+      allow write: if laAdmin();
+    }
+
+    match /kiemDiem/{id} {
+      allow read: if dangNhap() && (
+        resource.data.uid == request.auth.uid ||
+        laAdmin() ||
+        (hoSo().role == 'chiuy' && hoSo().chiBo == resource.data.chiBo)
+      );
+
+      allow create: if dangNhap()
+        && request.resource.data.uid == request.auth.uid
+        && id == request.resource.data.kyId + '_' + request.auth.uid
+        && request.resource.data.chiBo == hoSo().chiBo
+        && request.resource.data.hoTen == hoSo().hoTen
+        && request.resource.data.keys().hasOnly(['kyId','uid','hoTen','chiBo','uuDiem','hanChe','phuongHuong','trangThai','ngayNop','capNhat'])
+        && request.resource.data.trangThai in ['nhap','daNop']
+        && get(/databases/$(database)/documents/kyKiemDiem/$(request.resource.data.kyId)).data.trangThai == 'mo';
+
+      allow update: if laAdmin()
+        // Đảng viên sửa bài của mình khi chưa nộp và kỳ còn mở
+        || (dangNhap() && resource.data.uid == request.auth.uid
+            && resource.data.trangThai == 'nhap'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uuDiem','hanChe','phuongHuong','trangThai','ngayNop','capNhat'])
+            && request.resource.data.trangThai in ['nhap','daNop']
+            && get(/databases/$(database)/documents/kyKiemDiem/$(resource.data.kyId)).data.trangThai == 'mo')
+        // Chi ủy chỉ nhận xét và xếp loại bài đã nộp trong chi bộ mình
+        || (dangNhap() && hoSo().role == 'chiuy'
+            && hoSo().chiBo == resource.data.chiBo
+            && resource.data.trangThai == 'daNop'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nhanXet','xepLoai','nguoiNhanXet','ngayNhanXet']));
+
+      // Xóa bài làm qua Cloud Function (xoaDangVien), không xóa trực tiếp từ trình duyệt
+      allow delete: if false;
+    }
+
+    match /thongBao/{id} {
+      // Admin đọc hết; người khác chỉ đọc thông báo toàn đảng bộ hoặc của chi bộ mình
+      allow read: if coHoSo() && (
+        laAdmin() ||
+        resource.data.doiTuong == 'tatca' ||
+        resource.data.doiTuong == hoSo().chiBo ||
+        resource.data.doiTuong == 'uid:' + request.auth.uid   // nhắc riêng từng người
+      );
+      allow create: if laAdmin()
+        && request.resource.data.keys().hasOnly(['tieuDe','noiDung','doiTuong','nguoiGui','ngayGui']);
+      allow update, delete: if false;   // xóa thông báo do Cloud Function xoaThongBao thực hiện
+
+      // Ghi nhận ai đã đọc
+      match /daDoc/{uid} {
+        // Điều kiện "chính mình" đặt trước để đảng viên không phải đọc thêm hồ sơ khi kiểm tra quyền admin
+        allow read: if dangNhap() && (request.auth.uid == uid || laAdmin());
+        allow create: if dangNhap()
+          && request.auth.uid == uid
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['uid','hoTen','chiBo','ngay']);
+        allow update, delete: if false;
+      }
+    }
+
+    // Nhật ký hoạt động: chỉ quản trị đọc. Quản trị (mọi hành động) và chi ủy (chỉ "nhanXet")
+    // được ghi, nhưng người thực hiện phải đúng là mình và thời gian do máy chủ đặt.
+    match /nhatKy/{id} {
+      allow read: if laAdmin();
+      allow create: if dangNhap()
+        && (laAdmin() || (hoSo().role == 'chiuy' && request.resource.data.hanhDong == 'nhanXet'))
+        && request.resource.data.keys().hasOnly(['hanhDong','nguoiThucHien','doiTuong','chiTiet','thoiGian'])
+        && request.resource.data.nguoiThucHien == request.auth.uid
+        && request.resource.data.thoiGian == request.time;
+      allow update, delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

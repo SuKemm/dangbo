@@ -98,6 +98,7 @@ async function loadApp(){
   const rows = [["Họ và tên", me.hoTen], ["Số CCCD", me.cccd], ["Chi bộ", me.chiBo || "—"], ["Chức vụ", me.chucVu || "—"], ["Quyền", ROLE[me.role]]];
   $("profile").innerHTML = rows.map(r => `<dt>${r[0]}</dt><dd></dd>`).join("");
   [...$("profile").querySelectorAll("dd")].forEach((d, i) => d.textContent = rows[i][1]);
+  $("lhEmail").value = me.email || ""; $("lhSdt").value = me.sdt || ""; say($("lhMsg"), "");
   $("adminBox").classList.toggle("hidden", me.role !== "admin");
   show("vApp");
   $("duyetBox").classList.toggle("hidden", me.role === "dangvien");
@@ -157,7 +158,8 @@ async function resetPw(x, b){
   b.disabled = true; say($("rMsg"), "Đang đặt lại...", true);
   try {
     const r = await httpsCallable(fns, "datLaiMatKhau")({ uid: x.uid });
-    say($("rMsg"), "Mật khẩu tạm của " + r.data.hoTen + ": " + r.data.matKhau + "\nChỉ hiện một lần. Hãy gửi riêng cho người đó, họ sẽ phải đổi mật khẩu khi đăng nhập.", true);
+    if (r.data.daGuiMail) say($("rMsg"), "Đã gửi mật khẩu mới cho " + r.data.hoTen + " qua email " + r.data.email + ". Họ sẽ phải đổi mật khẩu khi đăng nhập.", true);
+    else say($("rMsg"), (r.data.coEmail ? "Gửi email không thành công. " : "Người này chưa có email. ") + "Mật khẩu tạm của " + r.data.hoTen + ": " + r.data.matKhau + "\nChỉ hiện một lần. Hãy gửi riêng cho người đó, họ sẽ phải đổi mật khẩu khi đăng nhập.", !r.data.coEmail);
     $("rMsg").style.whiteSpace = "pre-line";
     loadList();
   } catch(e){ say($("rMsg"), "Không đặt lại được: " + fnErr(e)); }
@@ -168,15 +170,18 @@ $("bAdd").onclick = async () => {
   const hoTen = $("aName").value.trim(), cccd = $("aCccd").value.trim(), pw = $("aPass").value;
   if (!hoTen) return say($("aMsg"), "Hãy nhập họ và tên.");
   if (!/^\d{12}$/.test(cccd)) return say($("aMsg"), "Số CCCD phải gồm 12 chữ số.");
+  const email = $("aEmail").value.trim().toLowerCase();
+  if (email && (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.endsWith("@tragiang.local"))) return say($("aMsg"), "Email chưa đúng dạng ten@vidu.com.");
   if (pw && pw.length < 8) return say($("aMsg"), "Mật khẩu ban đầu cần ít nhất 8 ký tự (hoặc để trống để hệ thống tự tạo).");
   $("bAdd").disabled = true; say($("aMsg"), "Đang tạo...", true);
   try {
     const r = await httpsCallable(fns, "taoDangVien")({
-      hoTen, cccd, chiBo: $("aChiBo").value.trim(), chucVu: $("aChucVu").value.trim(), role: $("aRole").value, matKhau: pw
+      hoTen, cccd, chiBo: $("aChiBo").value.trim(), chucVu: $("aChucVu").value.trim(), role: $("aRole").value, matKhau: pw, email
     });
-    say($("aMsg"), "Đã tạo tài khoản cho " + hoTen + ".\nSố CCCD: " + cccd + "\nMật khẩu ban đầu: " + r.data.matKhau + "\nHãy gửi riêng cho họ, họ sẽ phải đổi mật khẩu khi đăng nhập lần đầu.", true);
+    if (r.data.daGuiMail) say($("aMsg"), "Đã tạo tài khoản cho " + hoTen + " và gửi mật khẩu qua email " + r.data.email + ".\nHọ sẽ phải đổi mật khẩu khi đăng nhập lần đầu.", true);
+    else say($("aMsg"), "Đã tạo tài khoản cho " + hoTen + ".\n" + (r.data.coEmail ? "Gửi email không thành công, hãy gửi tay.\n" : "") + "Số CCCD: " + cccd + "\nMật khẩu ban đầu: " + r.data.matKhau + "\nHãy gửi riêng cho họ, họ sẽ phải đổi mật khẩu khi đăng nhập lần đầu.", true);
     $("aMsg").style.whiteSpace = "pre-line";
-    ["aName","aCccd","aChiBo","aChucVu","aPass"].forEach(i => $(i).value = "");
+    ["aName","aCccd","aChiBo","aChucVu","aEmail","aPass"].forEach(i => $(i).value = "");
     loadList();
   } catch(e){ say($("aMsg"), fnErr(e)); }
   $("bAdd").disabled = false;
@@ -186,7 +191,7 @@ $("bAdd").onclick = async () => {
 let editUid = null;
 function openEdit(x){
   editUid = x.uid;
-  $("eName").value = x.hoTen || ""; $("eCccd").value = x.cccd || ""; $("eChiBo").value = x.chiBo || ""; $("eChucVu").value = x.chucVu || ""; $("eRole").value = x.role || "dangvien";
+  $("eName").value = x.hoTen || ""; $("eCccd").value = x.cccd || ""; $("eChiBo").value = x.chiBo || ""; $("eChucVu").value = x.chucVu || ""; $("eEmail").value = x.email || ""; $("eRole").value = x.role || "dangvien";
   say($("eMsg"), "");
   $("eBox").classList.remove("hidden"); $("eBox").scrollIntoView({ behavior: "smooth" });
 }
@@ -196,7 +201,7 @@ $("bESave").onclick = async () => {
   if (!hoTen) return say($("eMsg"), "Hãy nhập họ và tên.");
   $("bESave").disabled = true; say($("eMsg"), "Đang lưu...", true);
   try {
-    await httpsCallable(fns, "suaDangVien")({ uid: editUid, hoTen, chiBo: $("eChiBo").value.trim(), chucVu: $("eChucVu").value.trim(), role: $("eRole").value });
+    await httpsCallable(fns, "suaDangVien")({ uid: editUid, hoTen, chiBo: $("eChiBo").value.trim(), chucVu: $("eChucVu").value.trim(), role: $("eRole").value, email: $("eEmail").value.trim() });
     say($("eMsg"), "Đã lưu thay đổi.", true);
     await loadList();
   } catch(e){ say($("eMsg"), fnErr(e)); }
@@ -230,8 +235,8 @@ function roleOf(t){
 }
 
 $("bTpl").onclick = () => {
-  const ws = XLSX.utils.aoa_to_sheet([["Họ tên", "CCCD", "Chi bộ", "Chức vụ", "Quyền"], ["Nguyễn Văn A", "000000000001", "Chi bộ 1", "Đảng viên", "Đảng viên"]]);
-  ws["!cols"] = [{ wch: 24 }, { wch: 16 }, { wch: 16 }, { wch: 18 }, { wch: 14 }];
+  const ws = XLSX.utils.aoa_to_sheet([["Họ tên", "CCCD", "Chi bộ", "Chức vụ", "Quyền", "Email"], ["Nguyễn Văn A", "000000000001", "Chi bộ 1", "Đảng viên", "Đảng viên", "nguyenvana@gmail.com"]]);
+  ws["!cols"] = [{ wch: 24 }, { wch: 16 }, { wch: 16 }, { wch: 18 }, { wch: 14 }, { wch: 26 }];
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "DanhSach");
   XLSX.writeFile(wb, "mau-danh-sach-dang-vien.xlsx");
 };
@@ -254,8 +259,10 @@ $("xFile").onchange = async e => {
       if (!/^\d{12}$/.test(cccd)) return errs.push("Dòng " + line + " (" + hoTen + "): CCCD phải đủ 12 số");
       if (seen.has(cccd)) return errs.push("Dòng " + line + " (" + hoTen + "): CCCD trùng trong file");
       if (existing.has(cccd)) return errs.push("Dòng " + line + " (" + hoTen + "): CCCD đã có trong hệ thống, bỏ qua");
+      const email = (k.email || "").toLowerCase();
+      if (email && (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.endsWith("@tragiang.local"))) return errs.push("Dòng " + line + " (" + hoTen + "): email sai dạng");
       seen.add(cccd);
-      pending.push({ hoTen, cccd, chiBo: k.chibo || "", chucVu: k.chucvu || "", role: roleOf(k.quyen) });
+      pending.push({ hoTen, cccd, chiBo: k.chibo || "", chucVu: k.chucvu || "", role: roleOf(k.quyen), email });
     });
     const p = $("xPrev"); p.className = "msg";
     p.textContent = "Hợp lệ: " + pending.length + " người. Bỏ qua: " + errs.length + " dòng." + (errs.length ? "\n" + errs.slice(0, 15).join("\n") + (errs.length > 15 ? "\n... và " + (errs.length - 15) + " dòng nữa" : "") : "");
@@ -266,8 +273,8 @@ $("xFile").onchange = async e => {
 
 async function makeOne(p, pw){
   try {
-    await httpsCallable(fns, "taoDangVien")({ hoTen: p.hoTen, cccd: p.cccd, chiBo: p.chiBo, chucVu: p.chucVu, role: p.role, matKhau: pw });
-    return "OK";
+    const r = await httpsCallable(fns, "taoDangVien")({ hoTen: p.hoTen, cccd: p.cccd, chiBo: p.chiBo, chucVu: p.chucVu, role: p.role, matKhau: pw, email: p.email });
+    return r.data.daGuiMail ? "MAIL" : "OK";
   } catch(e){ return fnErr(e); }
 }
 
@@ -277,21 +284,24 @@ $("bImport").onclick = async () => {
   $("bImport").disabled = true; $("xFile").disabled = true;
   const warn = e => { e.preventDefault(); e.returnValue = ""; };
   window.addEventListener("beforeunload", warn);
-  const out = [["Họ tên", "CCCD", "Chi bộ", "Chức vụ", "Quyền", "Mật khẩu ban đầu", "Kết quả"]];
-  let ok = 0;
+  const out = [["Họ tên", "CCCD", "Chi bộ", "Chức vụ", "Quyền", "Email", "Mật khẩu ban đầu", "Kết quả"]];
+  let ok = 0, mailed = 0;
   for (let i = 0; i < pending.length; i++) {
     const p = pending[i], pw = genPass();
     say($("xMsg"), "Đang nhập " + (i + 1) + "/" + pending.length + " ...", true);
     const r = await makeOne(p, pw);
-    if (r === "OK") ok++;
-    out.push([p.hoTen, p.cccd, p.chiBo, p.chucVu, ROLE[p.role], r === "OK" ? pw : "", r === "OK" ? "Đã tạo" : r]);
+    const taoDuoc = r === "OK" || r === "MAIL";
+    if (taoDuoc) ok++;
+    if (r === "MAIL") mailed++;
+    // Đã gửi mail thì không ghi mật khẩu vào file; chỉ ghi mật khẩu cho người chưa có mail hoặc gửi mail lỗi
+    out.push([p.hoTen, p.cccd, p.chiBo, p.chucVu, ROLE[p.role], p.email, r === "OK" ? pw : "", r === "MAIL" ? "Đã tạo, đã gửi mail" : r === "OK" ? (p.email ? "Đã tạo, gửi mail lỗi" : "Đã tạo, chưa có email") : r]);
     await sleep(100);
   }
   window.removeEventListener("beforeunload", warn);
-  const ws = XLSX.utils.aoa_to_sheet(out); ws["!cols"] = [{ wch: 24 }, { wch: 16 }, { wch: 16 }, { wch: 18 }, { wch: 12 }, { wch: 18 }, { wch: 40 }];
+  const ws = XLSX.utils.aoa_to_sheet(out); ws["!cols"] = [{ wch: 24 }, { wch: 16 }, { wch: 16 }, { wch: 18 }, { wch: 12 }, { wch: 26 }, { wch: 18 }, { wch: 40 }];
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "KetQua");
   XLSX.writeFile(wb, "ket-qua-nhap-" + new Date().toISOString().slice(0, 10) + ".xlsx");
-  say($("xMsg"), "Xong: tạo thành công " + ok + "/" + pending.length + ". File kết quả kèm mật khẩu ban đầu đã được tải về. Hãy gửi mật khẩu cho từng người rồi xóa file này.", ok === pending.length);
+  say($("xMsg"), "Xong: tạo thành công " + ok + "/" + pending.length + ", đã gửi mail " + mailed + " người. File kết quả đã được tải về" + (ok > mailed ? "; những người chưa nhận được mail có mật khẩu trong file, hãy gửi riêng cho họ rồi xóa file này." : "."), ok === pending.length);
   pending = []; $("xFile").value = ""; $("xPrev").textContent = ""; $("bImport").classList.add("hidden");
   $("bImport").disabled = false; $("xFile").disabled = false;
   loadList();
@@ -604,7 +614,8 @@ async function taiThongKe(){
 const NK = {
   datLaiMatKhau: "Đặt lại mật khẩu", taoDangVien: "Thêm đảng viên", suaDangVien: "Sửa thông tin đảng viên", xoaDangVien: "Xóa đảng viên",
   guiThongBao: "Gửi thông báo", xoaThongBao: "Xóa thông báo", nhacNop: "Nhắc nộp kiểm điểm",
-  taoKy: "Tạo kỳ kiểm điểm", dongKy: "Đóng kỳ", moKy: "Mở lại kỳ", traLaiBai: "Trả bài để sửa", nhanXet: "Nhận xét, xếp loại"
+  taoKy: "Tạo kỳ kiểm điểm", dongKy: "Đóng kỳ", moKy: "Mở lại kỳ", traLaiBai: "Trả bài để sửa", nhanXet: "Nhận xét, xếp loại",
+  nhacHanEmail: "Gửi email nhắc hạn (tự động)"
 };
 const NK_TRUONG = { hoTen: "Họ tên", chiBo: "Chi bộ", chucVu: "Chức vụ", role: "Quyền" };
 let nkAll = [];
@@ -616,6 +627,7 @@ let nkAll = [];
 
 function tenUid(uid, ct){
   if (!uid) return "—";
+  if (uid === "he-thong") return "Hệ thống";
   const m = allMembers.find(x => x.uid === uid);
   if (m) return m.hoTen;
   return ct && ct.hoTen ? ct.hoTen + " (đã xóa)" : "(tài khoản đã xóa)";
@@ -639,6 +651,7 @@ function moTaNk(x){
     case "traLaiBai": return tenUid(x.doiTuong) + ", kỳ " + c.ky;
     case "nhanXet": return tenUid(x.doiTuong) + ", kỳ " + c.ky + ": " + g(c.xepLoai);
     case "datLaiMatKhau": return tenUid(x.doiTuong);
+    case "nhacHanEmail": return "Kỳ " + c.ky + ": gửi " + c.daGui + " thư, lỗi " + c.loi;
     default: return "";
   }
 }
@@ -675,6 +688,22 @@ function vaoTrang(){
   else if (t === "thong-ke" && me && me.role !== "dangvien") taiThongKe();
 }
 window.addEventListener("hashchange", vaoTrang);
+
+// ===== Thông tin liên hệ (email, số điện thoại) =====
+$("bLh").onclick = async () => {
+  const email = $("lhEmail").value.trim().toLowerCase();
+  const sdt = $("lhSdt").value.replace(/[\s.\-]/g, "");
+  if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return say($("lhMsg"), "Email chưa đúng dạng ten@vidu.com.");
+  if (email.endsWith("@tragiang.local")) return say($("lhMsg"), "Hãy nhập email thật của bạn.");
+  if (sdt && !/^(0|\+84)\d{9}$/.test(sdt)) return say($("lhMsg"), "Số điện thoại cần đủ 10 số, ví dụ 0912345678.");
+  $("bLh").disabled = true;
+  try {
+    await updateDoc(doc(db, "dangVien", auth.currentUser.uid), { email, sdt });
+    me.email = email; me.sdt = sdt; $("lhEmail").value = email; $("lhSdt").value = sdt;
+    say($("lhMsg"), email || sdt ? "Đã lưu thông tin liên hệ." : "Đã xóa thông tin liên hệ.", true);
+  } catch(e){ say($("lhMsg"), errText(e)); }
+  $("bLh").disabled = false;
+};
 
 // Theo dõi trạng thái đăng nhập
 onAuthStateChanged(auth, async user => {

@@ -3,10 +3,21 @@ const { initializeApp } = require("firebase-admin/app");
 const { getAuth } = require("firebase-admin/auth");
 const { getFirestore, FieldValue } = require("firebase-admin/firestore");
 const { randomInt } = require("crypto");
+const { onSchedule } = require("firebase-functions/v2/scheduler");
+const { defineSecret } = require("firebase-functions/params");
 
 initializeApp();
 
 const OPT = { region: "asia-southeast1", maxInstances: 5 };
+
+// Tài khoản Gmail dùng để gửi thư. Cấu hình bằng: firebase functions:secrets:set MAIL_USER  và  MAIL_PASS
+// (MAIL_PASS là "Mật khẩu ứng dụng" 16 ký tự của Gmail, không phải mật khẩu đăng nhập Gmail)
+const MAIL_USER = defineSecret("MAIL_USER");
+const MAIL_PASS = defineSecret("MAIL_PASS");
+const WEB_URL = "https://dang-bo-kiem-diem.web.app";
+const OPT_MAIL = { ...OPT, secrets: [MAIL_USER, MAIL_PASS] }; // hàm nào gửi thư thì dùng OPT_MAIL
+const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const emailThat = (e) => typeof e === "string" && EMAIL_RE.test(e) && !e.endsWith("@tragiang.local");
 const ROLES = ["admin", "chiuy", "dangvien"];
 const CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
 const genPass = (n = 10) => Array.from({ length: n }, () => CHARS[randomInt(CHARS.length)]).join("");
@@ -30,6 +41,44 @@ function text(v, max, ten, batBuoc = false) {
   if (batBuoc && !s) throw new HttpsError("invalid-argument", `Thiếu ${ten}.`);
   if (s.length > max) throw new HttpsError("invalid-argument", `${ten} quá dài.`);
   return s;
+}
+
+// Email tùy chọn: để trống thì trả về "", sai dạng thì báo lỗi
+function layEmail(v) {
+  const s = typeof v === "string" ? v.trim().toLowerCase() : "";
+  if (!s) return "";
+  if (s.length > 100 || !emailThat(s)) throw new HttpsError("invalid-argument", "Email chưa đúng dạng ten@vidu.com.");
+  return s;
+}
+
+// Gửi tài khoản + mật khẩu tạm qua email. Trả về true nếu gửi được, false nếu lỗi
+// (khi lỗi, hàm gọi sẽ trả mật khẩu về màn hình quản trị để không bị kẹt).
+async function guiMatKhau(den, hoTen, cccd, matKhau, datLai) {
+  if (!emailThat(den)) return false;
+  try {
+    const nodemailer = require("nodemailer");
+    const mail = nodemailer.createTransport({
+      service: "gmail",
+      auth: { user: MAIL_USER.value(), pass: MAIL_PASS.value() },
+    });
+    await mail.sendMail({
+      from: '"Kiểm điểm đảng viên" <' + MAIL_USER.value() + ">",
+      to: den,
+      subject: datLai ? "Mật khẩu mới để đăng nhập hệ thống kiểm điểm" : "Tài khoản đăng nhập hệ thống kiểm điểm",
+      text:
+        "Chào " + (hoTen || "đồng chí") + ",\n\n" +
+        (datLai ? "Mật khẩu của bạn đã được đặt lại.\n\n" : "Tài khoản của bạn đã được tạo.\n\n") +
+        "Địa chỉ: " + WEB_URL + "\n" +
+        "Tên đăng nhập (số CCCD): " + cccd + "\n" +
+        "Mật khẩu tạm: " + matKhau + "\n\n" +
+        "Bạn sẽ được yêu cầu đổi mật khẩu ngay khi đăng nhập lần đầu. Sau khi đổi, hãy xóa thư này.\n" +
+        "Đây là thư tự động, vui lòng không trả lời.\n",
+    });
+    return true;
+  } catch (e) {
+    console.error("Gửi mật khẩu qua mail lỗi: " + (e.code || e.message)); // không ghi địa chỉ email vào log
+    return false;
+  }
 }
 
 function layUid(data) {
@@ -57,7 +106,7 @@ async function demQuanTri(db) {
 }
 
 // ===== Đặt lại mật khẩu =====
-exports.datLaiMatKhau = onCall(OPT, async (request) => {
+exports.datLaiMatKhau = onCall(OPT_MAIL, async (request) => {
   const db = await canQuanTri(request);
   const uid = layUid(request.data);
   const target = await db.doc(`dangVien/${uid}`).get();
@@ -68,13 +117,19 @@ exports.datLaiMatKhau = onCall(OPT, async (request) => {
   await db.doc(`dangVien/${uid}`).update({ batBuocDoiMk: true });
   await getAuth().updateUser(uid, { password: pw });
   await getAuth().revokeRefreshTokens(uid); // đăng xuất các phiên đang mở
-  await ghiNhatKy(db, "datLaiMatKhau", request.auth.uid, uid);
 
-  return { matKhau: pw, hoTen: target.data().hoTen };
+  // Có email thật thì gửi thẳng cho người đó, quản trị không cần thấy mật khẩu
+  const t = target.data();
+  const daGuiMail = await guiMatKhau(t.email, t.hoTen, t.cccd, pw, true);
+  await ghiNhatKy(db, "datLaiMatKhau", request.auth.uid, uid, { guiMail: daGuiMail });
+
+  return daGuiMail
+    ? { daGuiMail: true, email: t.email, hoTen: t.hoTen }
+    : { daGuiMail: false, matKhau: pw, hoTen: t.hoTen, coEmail: emailThat(t.email) };
 });
 
 // ===== Tạo đảng viên (tài khoản đăng nhập + hồ sơ trong một bước) =====
-exports.taoDangVien = onCall(OPT, async (request) => {
+exports.taoDangVien = onCall(OPT_MAIL, async (request) => {
   const db = await canQuanTri(request);
   const d = request.data || {};
 
@@ -85,6 +140,7 @@ exports.taoDangVien = onCall(OPT, async (request) => {
   if (!/^\d{12}$/.test(cccd)) throw new HttpsError("invalid-argument", "Số CCCD phải gồm 12 chữ số.");
   const role = d.role || "dangvien";
   if (!ROLES.includes(role)) throw new HttpsError("invalid-argument", "Quyền không hợp lệ.");
+  const emailLienHe = layEmail(d.email);
 
   let pw = typeof d.matKhau === "string" ? d.matKhau : "";
   if (pw) {
@@ -115,14 +171,18 @@ exports.taoDangVien = onCall(OPT, async (request) => {
   try {
     await db.doc(`dangVien/${user.uid}`).set({
       hoTen, cccd, chiBo, chucVu, role, batBuocDoiMk: true, ngayTao: FieldValue.serverTimestamp(),
+      ...(emailLienHe ? { email: emailLienHe } : {}),
     });
   } catch (e) {
     if (!daCoSan) await auth.deleteUser(user.uid).catch(() => {}); // hoàn tác, không để lại tài khoản mồ côi
     throw new HttpsError("internal", "Không lưu được hồ sơ, đã hủy việc tạo tài khoản.");
   }
 
-  await ghiNhatKy(db, "taoDangVien", request.auth.uid, user.uid, { hoTen, cccd, role });
-  return { uid: user.uid, matKhau: pw, hoTen };
+  const daGuiMail = emailLienHe ? await guiMatKhau(emailLienHe, hoTen, cccd, pw, false) : false;
+  await ghiNhatKy(db, "taoDangVien", request.auth.uid, user.uid, { hoTen, cccd, role, guiMail: daGuiMail });
+  return daGuiMail
+    ? { uid: user.uid, daGuiMail: true, email: emailLienHe, hoTen }
+    : { uid: user.uid, daGuiMail: false, matKhau: pw, hoTen, coEmail: !!emailLienHe };
 });
 
 // ===== Sửa đảng viên (không đổi CCCD vì CCCD là tên đăng nhập) =====
@@ -136,6 +196,8 @@ exports.suaDangVien = onCall(OPT, async (request) => {
   const chucVu = text(d.chucVu, 100, "chức vụ");
   const role = d.role;
   if (!ROLES.includes(role)) throw new HttpsError("invalid-argument", "Quyền không hợp lệ.");
+  const suaEmail = d.email !== undefined; // không gửi email lên thì giữ nguyên email cũ
+  const email = suaEmail ? layEmail(d.email) : "";
 
   const ref = db.doc(`dangVien/${uid}`);
   const cu = await ref.get();
@@ -147,7 +209,7 @@ exports.suaDangVien = onCall(OPT, async (request) => {
     if ((await demQuanTri(db)) <= 1) throw new HttpsError("failed-precondition", "Phải còn ít nhất một quản trị.");
   }
 
-  await ref.update({ hoTen, chiBo, chucVu, role });
+  await ref.update({ hoTen, chiBo, chucVu, role, ...(suaEmail ? { email } : {}) });
 
   // Đồng bộ các bài kiểm điểm: đổi tên ở mọi bài; đổi chi bộ chỉ với bài CHƯA nộp.
   // Bài đã nộp giữ chi bộ cũ vì đã thuộc chi bộ đó xét duyệt.
@@ -296,3 +358,73 @@ exports.nhacNop = onCall(OPT, async (request) => {
   if (can.length) await ghiNhatKy(db, "nhacNop", request.auth.uid, null, { ky: ky.ten, soNguoi: can.length });
   return { daNhac: can.length, daNop, boQua };
 });
+
+// ===== Nhắc hạn nộp bài qua email: chạy tự động mỗi ngày lúc 8 giờ sáng =====
+const MOC_NHAC = [3, 1, 0];  // nhắc khi còn 3 ngày, 1 ngày và đúng ngày hết hạn
+const TOI_DA_MAIL = 400;     // Gmail giới hạn khoảng 500 thư mỗi ngày
+
+exports.nhacHanTuDong = onSchedule(
+  {
+    schedule: "every day 08:00",
+    timeZone: "Asia/Ho_Chi_Minh",
+    region: "asia-southeast1",
+    secrets: [MAIL_USER, MAIL_PASS],
+    timeoutSeconds: 300,
+  },
+  async () => {
+    const db = getFirestore();
+    // Ngày hôm nay theo giờ Việt Nam, dạng yyyy-mm-dd (cùng dạng với hạn nộp lưu trong kỳ)
+    const homNay = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Ho_Chi_Minh" });
+
+    const kys = (await db.collection("kyKiemDiem").where("trangThai", "==", "mo").get()).docs
+      .map((d) => ({ id: d.id, ...d.data() }))
+      .filter((k) => k.hanNop)
+      .map((k) => ({ ...k, con: Math.round((Date.parse(k.hanNop) - Date.parse(homNay)) / 864e5) }))
+      .filter((k) => MOC_NHAC.includes(k.con));
+    if (!kys.length) return;
+
+    const nodemailer = require("nodemailer");
+    const mail = nodemailer.createTransport({
+      service: "gmail",
+      auth: { user: MAIL_USER.value(), pass: MAIL_PASS.value() },
+    });
+
+    // Chỉ gửi cho người đã khai email thật
+    const dvs = (await db.collection("dangVien").get()).docs
+      .map((d) => ({ uid: d.id, ...d.data() }))
+      .filter((x) => emailThat(x.email));
+
+    let tongGui = 0;
+    for (const k of kys) {
+      const daNop = new Set(
+        (await db.collection("kiemDiem").where("kyId", "==", k.id).get()).docs
+          .filter((d) => d.data().trangThai === "daNop")
+          .map((d) => d.data().uid)
+      );
+      const han = k.hanNop.split("-").reverse().join("/");
+      let gui = 0, loi = 0;
+      for (const x of dvs) {
+        if (daNop.has(x.uid)) continue;
+        if (tongGui >= TOI_DA_MAIL) break;
+        const thoiHan = k.con === 0 ? "hết hạn nộp vào hôm nay (" + han + ")" : "còn " + k.con + " ngày nữa là hết hạn nộp (" + han + ")";
+        try {
+          await mail.sendMail({
+            from: '"Kiểm điểm đảng viên" <' + MAIL_USER.value() + ">",
+            to: x.email,
+            subject: "Nhắc nộp bản kiểm điểm: " + k.ten,
+            text:
+              "Chào " + (x.hoTen || "đồng chí") + ",\n\n" +
+              "Kỳ kiểm điểm \"" + k.ten + "\" " + thoiHan + ". Hệ thống ghi nhận bạn chưa nộp bài.\n\n" +
+              "Vui lòng đăng nhập để nộp: " + WEB_URL + "\n\n" +
+              "Đây là thư tự động, vui lòng không trả lời.\n",
+          });
+          gui++; tongGui++;
+        } catch (e) {
+          loi++;
+          console.error("Gửi mail lỗi cho uid " + x.uid + ": " + (e.code || e.message)); // không ghi địa chỉ email vào log
+        }
+      }
+      await ghiNhatKy(db, "nhacHanEmail", "he-thong", null, { ky: k.ten, daGui: gui, loi });
+    }
+  }
+);
