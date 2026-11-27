@@ -14,6 +14,8 @@
 <link rel="stylesheet" href="css/components.css?v=4">
 <link rel="stylesheet" href="css/gallery.css?v=6">
 <link rel="stylesheet" href="css/print.css?v=7">
+<link rel="stylesheet" href="css/stats.css?v=8">
+<link rel="stylesheet" href="css/docs.css?v=8">
 </head>
 <body>
 
@@ -59,11 +61,13 @@
       <ul class="nav-list" id="navList">
         <li class="nav-item"><a class="nav-link" href="#thong-bao" data-trang-link="thong-bao">Thông báo <span class="badge hidden" id="navTbCount"></span></a></li>
         <li class="nav-item"><a class="nav-link" href="#hinh-anh" data-trang-link="hinh-anh">Hình ảnh</a></li>
+        <li class="nav-item"><a class="nav-link" href="#tai-lieu" data-trang-link="tai-lieu">Tài liệu</a></li>
         <li class="nav-item">
           <button class="nav-top has-sub" aria-haspopup="true" aria-expanded="false">Kiểm điểm</button>
           <ul class="nav-panel">
             <li><a href="#ky" data-trang-link="ky">Kỳ kiểm điểm của tôi</a></li>
             <li class="hidden" data-quyen="admin,chiuy"><a href="#duyet" data-trang-link="duyet">Duyệt kiểm điểm</a></li>
+            <li class="hidden" data-quyen="admin,chiuy"><a href="#thong-ke" data-trang-link="thong-ke">Thống kê</a></li>
           </ul>
         </li>
         <li class="nav-item hidden" data-quyen="admin">
@@ -112,6 +116,15 @@
       <p id="gEmpty" class="sub hidden">Chưa có hình ảnh nào trong mục này.</p>
     </div>
 
+    <div class="box" data-trang="tai-lieu">
+      <h2>Tài liệu</h2>
+      <p class="sub">Nghị quyết, hướng dẫn, mẫu biểu để xem hoặc tải về.</p>
+      <label for="tlTim">Tìm tài liệu</label><input id="tlTim" placeholder="Gõ có dấu hoặc không dấu">
+      <div id="tlLoc" class="g-filter" style="margin-top:12px"></div>
+      <div id="tlList"></div>
+      <p id="tlEmpty" class="sub hidden">Chưa có tài liệu nào.</p>
+    </div>
+
     <div class="box" data-trang="ky">
       <h2>Kỳ kiểm điểm</h2>
       <div id="nhac"></div>
@@ -131,6 +144,7 @@
       <h2>Duyệt kiểm điểm</h2>
       <label for="dKy">Chọn kỳ</label><select id="dKy"></select>
       <p id="dSum" class="sub" style="margin-top:10px"></p>
+      <label for="dTim">Tìm theo tên</label><input id="dTim" placeholder="Gõ có dấu hoặc không dấu">
       <label for="dLoc">Hiển thị</label>
       <select id="dLoc"><option value="all">Tất cả</option><option value="chua">Chưa nộp</option><option value="cho">Chờ nhận xét</option><option value="xong">Đã xếp loại</option></select>
       <button id="bNhacAll" class="ghost small hidden" style="margin:12px 0 0">Nhắc người chưa nộp</button>
@@ -145,6 +159,13 @@
         <button id="bDuyet">Lưu nhận xét</button> <button id="bTra" class="ghost hidden">Trả lại để sửa</button> <button id="bInDt" class="ghost">In bài</button>
         <div id="dMsg" class="msg"></div>
       </div>
+    </div>
+
+    <div id="thongKeBox" class="box hidden" data-trang="thong-ke">
+      <h2>Thống kê kiểm điểm</h2>
+      <label for="sKy">Chọn kỳ</label><select id="sKy"></select>
+      <div id="sMsg" class="msg"></div>
+      <div id="sBody"></div>
     </div>
 
     <div id="adminBox" class="hidden">
@@ -213,7 +234,12 @@
       </div>
       <div class="box" data-trang="danh-sach">
         <h2>Danh sách đảng viên (<span id="count">0</span>)</h2>
-        <div id="rMsg" class="msg" style="margin:0 0 12px"></div>
+        <div class="grid">
+          <div><label for="rTim">Tìm theo tên hoặc CCCD</label><input id="rTim" placeholder="Gõ có dấu hoặc không dấu"></div>
+          <div><label for="rChiBo">Chi bộ</label><select id="rChiBo"></select></div>
+          <div><label for="rVai">Quyền</label><select id="rVai"><option value="">Tất cả</option><option value="dangvien">Đảng viên</option><option value="chiuy">Chi ủy / Bí thư chi bộ</option><option value="admin">Quản trị</option></select></div>
+        </div>
+        <div id="rMsg" class="msg" style="margin:12px 0"></div>
         <div class="tw"><table><thead><tr><th>Họ tên</th><th>CCCD</th><th>Chi bộ</th><th>Chức vụ</th><th>Quyền</th><th>Trạng thái</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
       </div>
     </div>
@@ -232,7 +258,8 @@
   <div class="lb-cap" id="lbCap"></div>
 </div>
 
-<script type="module" src="js/app.js?v=7"></script>
+<script type="module" src="js/app.js?v=8"></script>
 <script type="module" src="js/gallery.js?v=6"></script>
+<script type="module" src="js/docs.js?v=8"></script>
 </body>
 </html>

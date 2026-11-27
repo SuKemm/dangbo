@@ -1,0 +1,41 @@
+/* ==========================================================
+   docs.css — Trang Tài liệu: danh sách tệp tải về
+   ========================================================== */
+
+.tl-h {
+  margin: 22px 0 4px;
+  color: var(--mute);
+  font-size: 15px;
+}
+
+.tl-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 12px 0;
+  color: var(--ink);
+  text-decoration: none;
+  border-bottom: 1px solid var(--line);
+}
+
+.tl-item:hover b,
+.tl-item:focus-visible b {
+  color: var(--red);
+}
+
+.tl-ext {
+  flex: none;
+  min-width: 52px;
+  padding: 6px 0;
+  background: var(--red2);
+  color: #fff;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.tl-meta {
+  color: var(--mute);
+  font-size: 13px;
+}

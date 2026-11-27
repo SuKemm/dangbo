@@ -1,0 +1,108 @@
+/* ==========================================================
+   stats.css — Trang Thống kê: thẻ số liệu và biểu đồ thanh
+   ========================================================== */
+
+:root {
+  --st-xong: #2e7d32;  /* đã xếp loại */
+  --st-cho:  #d99a00;  /* chờ nhận xét */
+  --st-chua: #9aa0a6;  /* chưa nộp */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --st-xong: #5cc97d;
+    --st-cho:  #f0b429;
+    --st-chua: #7b8087;
+  }
+}
+
+.st-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 12px;
+  margin: 16px 0 4px;
+}
+
+.st-card {
+  padding: 12px 14px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.st-num {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.st-lbl {
+  color: var(--mute);
+  font-size: 13px;
+}
+
+.st-h {
+  margin: 24px 0 8px;
+  font-size: 16px;
+}
+
+.st-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-bottom: 8px;
+  color: var(--mute);
+  font-size: 13px;
+}
+
+.st-dot {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-right: 6px;
+  border-radius: 2px;
+}
+
+/* Một dòng biểu đồ: tên | thanh | số liệu */
+.st-row {
+  display: grid;
+  grid-template-columns: minmax(110px, 200px) 1fr minmax(120px, auto);
+  gap: 10px;
+  align-items: center;
+  padding: 6px 0;
+}
+
+.st-ten {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.st-ghi {
+  color: var(--mute);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.st-bar {
+  display: flex;
+  height: 18px;
+  overflow: hidden;
+  background: var(--line);
+  border-radius: 4px;
+}
+
+.st-seg {
+  display: block;
+  height: 100%;
+}
+
+.st-xong { background: var(--st-xong); }
+.st-cho  { background: var(--st-cho); }
+.st-chua { background: var(--st-chua); }
+
+@media (max-width: 600px) {
+  .st-row {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+}
