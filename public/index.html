@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kiểm điểm đảng viên</title>
+<title>Đảng bộ Trà Giang - Kiểm điểm đảng viên</title>
+<meta name="theme-color" content="#a8141c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='4' fill='%23b3171f'/%3E%3Cpolygon fill='%23f6c90e' points='12 3.5 14.6 9 20.5 9.8 16.2 13.9 17.3 19.8 12 17 6.7 19.8 7.8 13.9 3.5 9.8 9.4 9'/%3E%3C/svg%3E">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <link rel="stylesheet" href="css/base.css?v=4">
 <link rel="stylesheet" href="css/layout.css?v=4">
@@ -16,12 +18,14 @@
 <link rel="stylesheet" href="css/print.css?v=7">
 <link rel="stylesheet" href="css/stats.css?v=8">
 <link rel="stylesheet" href="css/docs.css?v=8">
+<link rel="stylesheet" href="css/theme.css?v=1">
 </head>
 <body>
 
 <!-- ĐĂNG NHẬP -->
 <main id="vLogin" class="hidden">
   <div class="box narrow">
+    <div class="login-org">ĐẢNG BỘ TRÀ GIANG</div>
     <h1>Kiểm điểm đảng viên</h1>
     <p class="sub">Đăng nhập bằng số CCCD và mật khẩu.</p>
     <label for="lCccd">Số CCCD</label>
@@ -53,9 +57,9 @@
   <header class="topbar">
     <nav class="nav" id="nav" aria-label="Menu chính">
       <a class="nav-brand" href="#thong-tin">
-        <!-- GẮN LOGO: chép file logo vào public/img/ (ví dụ logo.png), rồi bỏ dấu chú thích ở dòng dưới -->
-        <!-- <img class="nav-logo" src="img/logo.png" alt="Logo"> -->
-        <span>KIỂM ĐIỂM ĐẢNG VIÊN</span>
+        <!-- LOGO: chép file logo của đảng bộ vào public/img/logo.png là tự hiện; chưa có file thì hiện ngôi sao vàng -->
+        <img class="nav-logo" src="img/logo.png" alt="" onerror="this.remove()">
+        <span class="nav-brand-text"><small>ĐẢNG BỘ TRÀ GIANG</small><b>KIỂM ĐIỂM ĐẢNG VIÊN</b></span>
       </a>
       <button class="nav-burger" id="navToggle" aria-label="Mở menu" aria-expanded="false" aria-controls="navList"><span></span><span></span><span></span></button>
       <ul class="nav-list" id="navList">
@@ -258,6 +262,7 @@
       </div>
     </div>
   </main>
+  <footer class="site-foot"><b>ĐẢNG BỘ TRÀ GIANG</b> · Hệ thống kiểm điểm đảng viên</footer>
 </div>
 
 <!-- Bản in bài kiểm điểm (chỉ hiện khi in) -->

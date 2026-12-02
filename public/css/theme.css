@@ -1,0 +1,182 @@
+/* ==========================================================
+   theme.css — Giao diện Đảng bộ Trà Giang (đỏ cờ – vàng sao)
+   Nạp SAU CÙNG nên ghi đè các biến màu ở base.css và nav.css.
+   Muốn đổi màu chủ đạo, chỉ cần sửa các biến ở khối :root dưới đây.
+   ========================================================== */
+
+:root {
+  /* Chế độ sáng */
+  --bg:   #fbf5ec;   /* nền trang: kem nhạt */
+  --card: #ffffff;
+  --ink:  #2b1a1a;
+  --mute: #755f5c;
+  --line: #e8dacb;
+  --red:  #b3171f;   /* đỏ cờ: nút, tiêu đề */
+  --red2: #8c1018;   /* đỏ đậm khi rê chuột */
+  --gold: #f6c90e;   /* vàng sao */
+  --nav-bg:    #a8141c;   /* thanh menu: đỏ */
+  --nav-bg2:   #7e0d14;   /* thanh menu: đỏ đậm (chuyển màu xuống dưới) */
+  --nav-hover: rgba(255, 255, 255, .14);
+  --badge:     #f6c90e;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg:   #1b1212;
+    --card: #281b1b;
+    --ink:  #f5ebe7;
+    --mute: #b9a6a2;
+    --line: #4b3436;
+    --red:  #d8423f;
+    --red2: #b9332f;
+    --nav-bg:  #7d0f16;
+    --nav-bg2: #560a10;
+  }
+}
+
+/* ---------- Nền trang (chỉ trên màn hình, không ảnh hưởng bản in) ---------- */
+@media screen {
+  body {
+    background: linear-gradient(180deg, rgba(179, 23, 31, .09) 0, rgba(179, 23, 31, 0) 240px), var(--bg);
+    background-attachment: scroll;
+  }
+
+  /* Ngôi sao lớn, mờ, ở góc dưới bên phải */
+  body::before {
+    content: "";
+    position: fixed;
+    right: -90px;
+    bottom: -90px;
+    width: 440px;
+    height: 440px;
+    z-index: -1;
+    pointer-events: none;
+    opacity: .06;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpolygon fill='%23b3171f' points='12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+}
+@media screen and (prefers-color-scheme: dark) {
+  body::before {
+    opacity: .07;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpolygon fill='%23f6c90e' points='12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26'/%3E%3C/svg%3E");
+  }
+}
+
+/* ---------- Thanh menu: đỏ, viền vàng ---------- */
+.topbar {
+  background: linear-gradient(180deg, var(--nav-bg), var(--nav-bg2));
+  border-bottom: 3px solid var(--gold);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .25);
+}
+
+/* Tên đơn vị: dòng nhỏ màu vàng phía trên, tên hệ thống màu trắng phía dưới */
+.nav-brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.1;
+}
+.nav-brand-text small {
+  color: var(--gold);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .8px;
+}
+.nav-brand-text b {
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: .3px;
+}
+
+/* Chưa có file logo (img/logo.png) thì hiện ngôi sao vàng trước tên đơn vị */
+.nav-brand:not(:has(.nav-logo))::before {
+  content: "";
+  width: 30px;
+  height: 30px;
+  flex: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpolygon fill='%23f6c90e' points='12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* Trang đang xem: gạch chân vàng */
+.nav-item.active > .nav-link,
+.nav-item.active > button.nav-top {
+  box-shadow: inset 0 -3px 0 var(--gold);
+}
+
+/* Huy hiệu số thông báo: nền vàng, chữ đỏ đậm (nổi trên nền đỏ) */
+.badge {
+  background: var(--badge);
+  color: #5a0f12;
+}
+
+/* ---------- Khung nội dung ---------- */
+.box {
+  border-top: 3px solid var(--red);
+  box-shadow: 0 1px 3px rgba(60, 20, 20, .08);
+}
+.box > h2 {
+  color: var(--red);
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--gold);
+}
+
+/* ---------- Màn hình đăng nhập ---------- */
+.login-org {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 0 14px;
+  color: var(--red);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-align: center;
+}
+.login-org::before,
+.login-org::after {
+  content: "";
+  width: 14px;
+  height: 14px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpolygon fill='%23f6c90e' points='12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+#vLogin h1 {
+  text-align: center;
+}
+#vLogin p.sub {
+  text-align: center;
+}
+#vLogin .box,
+#vPass .box {
+  border-top-width: 5px;
+}
+/* Trên nền đỏ của màn hình đăng nhập, viền trên của thẻ dùng màu vàng cho nổi */
+#vLogin .box {
+  border-top-color: var(--gold);
+}
+
+/* Khi đang ở màn hình đăng nhập: nền đỏ cờ cả trang */
+@media screen {
+  body:has(#vLogin:not(.hidden)) {
+    min-height: 100vh;
+    background: radial-gradient(ellipse at 50% 0, #cc2330 0, #9c1119 55%, #660a10 100%) fixed;
+  }
+  body:has(#vLogin:not(.hidden))::before {
+    opacity: .12;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpolygon fill='%23f6c90e' points='12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26'/%3E%3C/svg%3E");
+  }
+}
+
+/* ---------- Chân trang ---------- */
+.site-foot {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 8px 16px 28px;
+  color: var(--mute);
+  font-size: 13px;
+  text-align: center;
+}
+.site-foot b {
+  color: var(--red);
+}
