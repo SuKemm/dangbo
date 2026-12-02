@@ -5,6 +5,7 @@ import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js";
 import { capNhatQuyen } from "./menu.js?v=9";
 import { inBaiKiemDiem } from "./print.js?v=7";
+import { xuatWord } from "./word.js?v=1";
 import { boDau } from "./util.js?v=8";
 import { tongHop, veThongKe } from "./stats.js?v=8";
 
@@ -416,11 +417,18 @@ async function saveKd(submit){
   } catch(e){ say($("kdMsg"), errText(e)); }
   $("bLuu").disabled = $("bNop").disabled = false;
 }
-$("bInKd").onclick = () => inBaiKiemDiem({
+const duLieuKd = () => ({
   chiBo: me.chiBo, hoTen: me.hoTen, chucVu: me.chucVu, kyTen: formKy && formKy.ten,
   uuDiem: $("fUu").value, hanChe: $("fHan").value, phuongHuong: $("fPh").value,
   nhanXet: formDoc && formDoc.nhanXet, xepLoai: formDoc && formDoc.xepLoai, nguoiNhanXet: formDoc && formDoc.nguoiNhanXet
 });
+$("bInKd").onclick = () => inBaiKiemDiem(duLieuKd());
+$("bWordKd").onclick = async () => {
+  const b = $("bWordKd"); b.disabled = true; say($("kdMsg"), "Đang tạo file Word...", true);
+  try { await xuatWord(duLieuKd()); say($("kdMsg"), "Đã tạo file Word, xem trong thư mục Tải xuống.", true); }
+  catch(e){ say($("kdMsg"), e.message || "Không tạo được file Word."); }
+  b.disabled = false;
+};
 $("bLuu").onclick = () => saveKd(false);
 $("bNop").onclick = () => saveKd(true);
 
@@ -527,14 +535,21 @@ $("bTra").onclick = async () => {
     ghiNk("traLaiBai", dCur.uid, { ky: kyTenDuyet() }); $("dDetail").classList.add("hidden"); loadDuyet();
   } catch(e){ say($("dMsg"), errText(e)); }
 };
-$("bInDt").onclick = () => {
-  if (!dCur) return;
+const duLieuDt = () => {
   const k = dCur.kd, xep = $("dXep").value;
-  inBaiKiemDiem({
+  return {
     chiBo: dCur.chiBo, hoTen: dCur.hoTen, chucVu: dCur.chucVu, kyTen: kyTenDuyet(),
     uuDiem: k.uuDiem, hanChe: k.hanChe, phuongHuong: k.phuongHuong,
     nhanXet: $("dNx").value, xepLoai: xep, nguoiNhanXet: k.nguoiNhanXet || (xep ? me.hoTen : "")
-  });
+  };
+};
+$("bInDt").onclick = () => { if (dCur) inBaiKiemDiem(duLieuDt()); };
+$("bWordDt").onclick = async () => {
+  if (!dCur) return;
+  const b = $("bWordDt"); b.disabled = true; say($("dMsg"), "Đang tạo file Word...", true);
+  try { await xuatWord(duLieuDt()); say($("dMsg"), "Đã tạo file Word, xem trong thư mục Tải xuống.", true); }
+  catch(e){ say($("dMsg"), e.message || "Không tạo được file Word."); }
+  b.disabled = false;
 };
 $("bXuat").onclick = () => {
   const k = kyAll.find(k => k.id === $("dKy").value);
