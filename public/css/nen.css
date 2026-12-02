@@ -1,0 +1,96 @@
+/* ==========================================================
+   nen.css — Nền trang
+   • Các trang trong hệ thống: nền kem, hoa sen mờ (họa tiết lát + một bông lớn ở góc)
+   • Màn hình đăng nhập: nền đỏ cờ Đảng, diềm vàng, biểu tượng búa liềm mờ ở giữa
+   Nạp SAU theme.css. Chỉ áp dụng trên màn hình, không ảnh hưởng bản in.
+
+   Hình nằm trong img/nen/:
+     hoa-sen.svg      bông sen lớn
+     hoa-sen-nho.svg  ô họa tiết sen nhỏ (lát đều)
+     dang-huy.svg     búa liềm (xem img/nen/HUONG-DAN.txt để thay bằng file chính thức)
+   Các hình chỉ cần có nền trong suốt: màu do CSS tô (kỹ thuật mask),
+   nên tự đổi theo chế độ sáng/tối và đổi màu bằng cách sửa biến bên dưới.
+   ========================================================== */
+
+:root {
+  --sen-mau:     var(--red);   /* màu hoa sen (chế độ sáng) */
+  --sen-lon-do:  .09;          /* độ đậm bông sen lớn  (0 = ẩn, 1 = đặc) */
+  --sen-nho-do:  .04;          /* độ đậm họa tiết sen nhỏ */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --sen-mau:    var(--gold);
+    --sen-lon-do: .07;
+    --sen-nho-do: .03;
+  }
+}
+
+@media screen {
+  /* ---------- Các trang trong hệ thống: hoa sen ---------- */
+
+  /* Bông sen lớn ở góc dưới bên phải (thay ngôi sao mờ cũ của theme.css) */
+  body::before {
+    content: "";
+    position: fixed;
+    right: -60px;
+    bottom: -50px;
+    left: auto;
+    top: auto;
+    width: min(520px, 90vw);
+    height: min(505px, 88vw);
+    transform: none;
+    z-index: -1;
+    pointer-events: none;
+    background: var(--sen-mau);
+    opacity: var(--sen-lon-do);
+    -webkit-mask: url("../img/nen/hoa-sen.svg") center / contain no-repeat;
+            mask: url("../img/nen/hoa-sen.svg") center / contain no-repeat;
+  }
+
+  /* Họa tiết sen nhỏ lát đều toàn trang */
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: var(--sen-mau);
+    opacity: var(--sen-nho-do);
+    -webkit-mask: url("../img/nen/hoa-sen-nho.svg") 0 0 / 170px 170px repeat;
+            mask: url("../img/nen/hoa-sen-nho.svg") 0 0 / 170px 170px repeat;
+  }
+
+  /* ---------- Màn hình đăng nhập: nền cờ Đảng ---------- */
+
+  body:has(#vLogin:not(.hidden)) {
+    min-height: 100vh;
+    background:
+      radial-gradient(ellipse 90% 55% at 50% 0%, rgba(255, 255, 255, .16), rgba(255, 255, 255, 0) 65%),
+      linear-gradient(160deg, #e4282f 0%, #da251d 40%, #c01b21 72%, #a2131a 100%);
+    background-attachment: fixed;
+    /* Diềm vàng quanh màn hình như viền lá cờ */
+    box-shadow: inset 0 0 0 6px rgba(246, 201, 14, .60), inset 0 0 0 10px rgba(110, 8, 14, .45);
+  }
+
+  /* Biểu tượng búa liềm lớn, vàng, mờ, ở giữa nền */
+  body:has(#vLogin:not(.hidden))::before {
+    right: auto;
+    bottom: auto;
+    left: 50%;
+    top: 50%;
+    width: min(120vmin, 860px);
+    height: min(120vmin, 860px);
+    transform: translate(-50%, -50%);
+    background: var(--gold);
+    opacity: .15;
+    -webkit-mask: url("../img/nen/dang-huy.svg") center / contain no-repeat;
+            mask: url("../img/nen/dang-huy.svg") center / contain no-repeat;
+  }
+
+  /* Họa tiết sen nhỏ màu vàng, rất mờ, trên nền đỏ */
+  body:has(#vLogin:not(.hidden))::after {
+    background: var(--gold);
+    opacity: .06;
+  }
+}
