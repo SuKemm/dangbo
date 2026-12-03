@@ -6,7 +6,10 @@
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
-// "Chi bộ Trà Giang" -> "CHI BỘ TRÀ GIANG"
+// Tên đảng bộ cấp trên, in ở đầu bản kiểm điểm (sửa tại đây nếu đổi đơn vị)
+const DON_VI = "ĐẢNG BỘ PHƯỜNG TRƯƠNG QUANG TRỌNG";
+
+// "TDP Trà Giang" -> "CHI BỘ TDP TRÀ GIANG"
 function tenChiBo(chiBo) {
   const t = (chiBo || "").trim();
   if (!t) return "CHI BỘ ………………";
@@ -27,7 +30,7 @@ export function inBaiKiemDiem(o) {
 
   const dau = el("div", "ib-head");
   const trai = el("div", "ib-col");
-  trai.append(el("div", "ib-b", tenChiBo(o.chiBo)));
+  trai.append(el("div", "ib-n", DON_VI), el("div", "ib-b", tenChiBo(o.chiBo)));
   const phai = el("div", "ib-col");
   phai.append(el("div", "ib-b", "ĐẢNG CỘNG SẢN VIỆT NAM"), el("div", "ib-i", "………, ngày …… tháng …… năm ……"));
   dau.append(trai, phai);

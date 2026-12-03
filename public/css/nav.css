@@ -212,7 +212,8 @@
   display: none;
 }
 
-@media (max-width: 900px) {
+/* Tên đơn vị dài nên thu gọn thành nút ☰ sớm hơn (trước là 900px) */
+@media (max-width: 1320px) {
   .nav {
     flex-wrap: wrap;
   }

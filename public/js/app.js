@@ -4,8 +4,8 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs, quer
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-functions.js";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js";
 import { capNhatQuyen } from "./menu.js?v=9";
-import { inBaiKiemDiem } from "./print.js?v=7";
-import { xuatWord } from "./word.js?v=1";
+import { inBaiKiemDiem } from "./print.js?v=8";
+import { xuatWord } from "./word.js?v=2";
 import { boDau } from "./util.js?v=8";
 import { tongHop, veThongKe } from "./stats.js?v=8";
 

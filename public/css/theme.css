@@ -1,5 +1,5 @@
 /* ==========================================================
-   theme.css — Giao diện Đảng bộ Trà Giang (đỏ cờ – vàng sao)
+   theme.css — Giao diện Đảng bộ phường Trương Quang Trọng, Chi bộ TDP Trà Giang (đỏ cờ – vàng sao)
    Nạp SAU CÙNG nên ghi đè các biến màu ở base.css và nav.css.
    Muốn đổi màu chủ đạo, chỉ cần sửa các biến ở khối :root dưới đây.
    ========================================================== */
@@ -82,9 +82,10 @@
 }
 .nav-brand-text small {
   color: var(--gold);
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: .8px;
+  letter-spacing: .5px;
+  white-space: nowrap;
 }
 .nav-brand-text b {
   color: #fff;
@@ -130,17 +131,31 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 10px;
   margin: 0 0 14px;
   color: var(--chu-do);
-  font-size: 13px;
-  font-weight: 800;
-  letter-spacing: 1px;
   text-align: center;
+}
+.login-org .lo-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.login-org .lo-text span {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .6px;
+}
+.login-org .lo-text b {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: .8px;
 }
 .login-org::before,
 .login-org::after {
   content: "";
+  flex: none;
   width: 14px;
   height: 14px;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpolygon fill='%23e8bb43' points='12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26'/%3E%3C/svg%3E") center / contain no-repeat;

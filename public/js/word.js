@@ -24,7 +24,10 @@ function napDocx() {
   return dangNap;
 }
 
-// "Chi bộ Trà Giang" -> "CHI BỘ TRÀ GIANG"
+// Tên đảng bộ cấp trên, in ở đầu bản kiểm điểm (giữ giống print.js)
+const DON_VI = "ĐẢNG BỘ PHƯỜNG TRƯƠNG QUANG TRỌNG";
+
+// "TDP Trà Giang" -> "CHI BỘ TDP TRÀ GIANG"
 function tenChiBo(chiBo) {
   const t = (chiBo || "").trim();
   if (!t) return "CHI BỘ ………………";
@@ -72,7 +75,7 @@ export function taoTaiLieuWord(d, o) {
 
   // Đầu trang: chi bộ bên trái, Đảng Cộng sản Việt Nam bên phải
   children.push(bang(
-    [dong(tenChiBo(o.chiBo), { dam: true, can: giua })],
+    [dong(DON_VI, { can: giua }), dong(tenChiBo(o.chiBo), { dam: true, can: giua })],
     [dong("ĐẢNG CỘNG SẢN VIỆT NAM", { dam: true, can: giua }), dong("………, ngày …… tháng …… năm ……", { nghieng: true, can: giua })]
   ));
 
