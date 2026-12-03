@@ -11,13 +11,15 @@
   --ink:  #2b1a1a;
   --mute: #755f5c;
   --line: #e8dacb;
-  --red:  #b3171f;   /* đỏ cờ: nút, tiêu đề */
-  --red2: #8c1018;   /* đỏ đậm khi rê chuột */
-  --gold: #f6c90e;   /* vàng sao */
-  --nav-bg:    #a8141c;   /* thanh menu: đỏ */
-  --nav-bg2:   #7e0d14;   /* thanh menu: đỏ đậm (chuyển màu xuống dưới) */
+  --red:  #a3202a;   /* đỏ cờ: nút, tiêu đề */
+  --red2: #82161e;   /* đỏ đậm khi rê chuột */
+  --gold: #e8bb43;   /* vàng sao */
+  --nav-bg:    #9a1b22;   /* thanh menu: đỏ */
+  --nav-bg2:   #6f1218;   /* thanh menu: đỏ đậm (chuyển màu xuống dưới) */
   --nav-hover: rgba(255, 255, 255, .14);
-  --badge:     #f6c90e;
+  --badge:     #e8bb43;
+  --chu-do:    var(--red);          /* chữ màu đỏ (tiêu đề...) */
+  --vien-vang: var(--gold);         /* đường viền vàng */
 }
 
 @media (prefers-color-scheme: dark) {
@@ -27,10 +29,12 @@
     --ink:  #f5ebe7;
     --mute: #b9a6a2;
     --line: #4b3436;
-    --red:  #d8423f;
-    --red2: #b9332f;
-    --nav-bg:  #7d0f16;
-    --nav-bg2: #560a10;
+    --red:  #b04b50;
+    --red2: #94393e;
+    --nav-bg:  #5c0d13;
+    --nav-bg2: #3f090e;
+    --chu-do:    #e3a3a0;          /* đỏ nhạt: dễ đọc trên nền tối mà không chói */
+    --vien-vang: rgba(232, 187, 67, .6);
   }
 }
 
@@ -58,14 +62,14 @@
 @media screen and (prefers-color-scheme: dark) {
   body::before {
     opacity: .07;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpolygon fill='%23f6c90e' points='12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpolygon fill='%23e8bb43' points='12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26'/%3E%3C/svg%3E");
   }
 }
 
 /* ---------- Thanh menu: đỏ, viền vàng ---------- */
 .topbar {
   background: linear-gradient(180deg, var(--nav-bg), var(--nav-bg2));
-  border-bottom: 3px solid var(--gold);
+  border-bottom: 3px solid var(--vien-vang);
   box-shadow: 0 2px 8px rgba(0, 0, 0, .25);
 }
 
@@ -95,13 +99,13 @@
   width: 30px;
   height: 30px;
   flex: none;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpolygon fill='%23f6c90e' points='12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26'/%3E%3C/svg%3E") center / contain no-repeat;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpolygon fill='%23e8bb43' points='12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
 /* Trang đang xem: gạch chân vàng */
 .nav-item.active > .nav-link,
 .nav-item.active > button.nav-top {
-  box-shadow: inset 0 -3px 0 var(--gold);
+  box-shadow: inset 0 -3px 0 var(--vien-vang);
 }
 
 /* Huy hiệu số thông báo: nền vàng, chữ đỏ đậm (nổi trên nền đỏ) */
@@ -116,9 +120,9 @@
   box-shadow: 0 1px 3px rgba(60, 20, 20, .08);
 }
 .box > h2 {
-  color: var(--red);
+  color: var(--chu-do);
   padding-bottom: 8px;
-  border-bottom: 2px solid var(--gold);
+  border-bottom: 2px solid var(--vien-vang);
 }
 
 /* ---------- Màn hình đăng nhập ---------- */
@@ -128,7 +132,7 @@
   justify-content: center;
   gap: 8px;
   margin: 0 0 14px;
-  color: var(--red);
+  color: var(--chu-do);
   font-size: 13px;
   font-weight: 800;
   letter-spacing: 1px;
@@ -139,7 +143,7 @@
   content: "";
   width: 14px;
   height: 14px;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpolygon fill='%23f6c90e' points='12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26'/%3E%3C/svg%3E") center / contain no-repeat;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpolygon fill='%23e8bb43' points='12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 #vLogin h1 {
   text-align: center;
@@ -164,7 +168,7 @@
   }
   body:has(#vLogin:not(.hidden))::before {
     opacity: .12;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpolygon fill='%23f6c90e' points='12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpolygon fill='%23e8bb43' points='12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26'/%3E%3C/svg%3E");
   }
 }
 
@@ -178,5 +182,18 @@
   text-align: center;
 }
 .site-foot b {
-  color: var(--red);
+  color: var(--chu-do);
+}
+
+/* ---------- Chữ đỏ khi rê chuột: dùng sắc dịu ở chế độ tối ---------- */
+.tl-item:hover b,
+.tl-item:focus-visible b {
+  color: var(--chu-do);
+}
+@media (min-width: 901px) {
+  .nav-panel a:hover,
+  .nav-panel button.nav-btn:hover,
+  .nav-panel a[aria-current="page"] {
+    color: var(--chu-do);
+  }
 }
