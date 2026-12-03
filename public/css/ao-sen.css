@@ -1,0 +1,65 @@
+/* ==========================================================
+   ao-sen.css — Nền "ao sen" cho các trang trong hệ thống
+   Bầu trời xanh nhạt chuyển sang kem, dải ao sen (lá xanh, hoa hồng, hoa trắng)
+   dọc mép dưới màn hình. Nạp SAU nen.css, thay họa tiết sen một màu của nen.css
+   ở các trang trong hệ thống. Màn hình đăng nhập (nền cờ Đảng) giữ nguyên.
+   Hình dải sen: img/nen/ao-sen.svg (vẽ riêng, không dính bản quyền ảnh ngoài).
+   Chỉ áp dụng trên màn hình, không ảnh hưởng bản in.
+   ========================================================== */
+
+:root {
+  --troi-1: #cfe6f6;   /* trời: đỉnh trang */
+  --troi-2: #e8f3fa;   /* trời: giữa */
+  --troi-3: #fbf5ec;   /* kem: phía dưới, trùng nền cũ */
+  --sen-cao: clamp(120px, 22.5vw, 360px);   /* chiều cao dải sen theo bề rộng màn hình */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --troi-1: #0e1a2b;
+    --troi-2: #15233a;
+    --troi-3: #1b1212;
+  }
+}
+
+@media screen {
+  /* Nền trời (cố định khi cuộn) */
+  body:not(:has(#vLogin:not(.hidden))) {
+    background: linear-gradient(180deg, var(--troi-1) 0, var(--troi-2) 42%, var(--troi-3) 100%) fixed;
+  }
+
+  /* Tắt bông sen lớn một màu ở góc (thay bằng dải ao sen) */
+  body:not(:has(#vLogin:not(.hidden)))::before {
+    content: none;
+  }
+
+  /* Dải ao sen dọc mép dưới, nằm sau nội dung */
+  body:not(:has(#vLogin:not(.hidden)))::after {
+    content: "";
+    position: fixed;
+    inset: auto 0 0 0;
+    height: var(--sen-cao);
+    z-index: -1;
+    pointer-events: none;
+    opacity: 1;
+    background: url("../img/nen/ao-sen.svg") bottom center / auto 100% repeat-x;
+    -webkit-mask: none;
+            mask: none;
+  }
+
+  /* Chân trang nằm trong "viên thuốc" mờ để đọc được kể cả khi chồng lên lá sen */
+  .site-foot {
+    width: fit-content;
+    margin: 0 auto 16px;
+    padding: 4px 16px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--card) 88%, transparent);
+  }
+}
+
+@media screen and (prefers-color-scheme: dark) {
+  /* Ban đêm: dải sen tối đi để không chói */
+  body:not(:has(#vLogin:not(.hidden)))::after {
+    filter: brightness(.55) saturate(.85);
+  }
+}
